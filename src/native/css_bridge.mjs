@@ -1,3 +1,4 @@
+import {scope_bridge} from './scope_bridge.mjs';
 // UTF-16 preserves JS offsets, BOMs and lone surrogates without URL re-encoding.
 export async function create_css_bridge(bytes) {
   let wasm, supports, callback_error;
@@ -40,6 +41,7 @@ export async function create_css_bridge(bytes) {
     const strings=[];for(const [key,value]of markers)strings.push(key,value);write(source,strings);
   }
   return {
+    scopes:scope_bridge(wasm),
     memory_bytes:()=>wasm.memory.buffer.byteLength,
     callback_error:()=>callback_error,
     scan(source){

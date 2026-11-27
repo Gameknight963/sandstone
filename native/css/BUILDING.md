@@ -1,4 +1,4 @@
-# Native CSS runtime
+# Native rewriting runtime
 
 The application enables C++ / WASM CSS processing for strings of at least 4,096
 UTF-16 units. Short operations keep the existing JS implementation. Final
@@ -12,6 +12,17 @@ remain with the existing browser/JS code.
 Large responsive-image `srcset` lists use the same scanner/assembly instance,
 with the same size and resource-count thresholds. The C++ tokenizer preserves
 data-URL commas and descriptors; URL resolution and fetching remain in JS.
+
+The same embedded module also runs JavaScript scope construction, implemented in
+`native/javascript/scopes.cpp`. It handles parameter/body environments, binding
+patterns, strict mode, classes and static blocks, catch/loop/switch scopes,
+`with`, import bindings, and Annex B function declarations. Meriyah/Acorn still
+parse source; JS serializes ESTree edges and hydrates the returned scope graph.
+Scope construction uses C++ whenever the instance is ready, including short
+scripts. This is a port for experimentation, with no claimed speed improvement;
+serializing an AST and rebuilding JS scope objects has a cost. Browser operations
+and the source rewrite visitor remain JS. The original JS scope pass is retained
+for initialization, unavailable WASM, reentrancy, and runtime failure.
 
 The frame initializes the embedded bytes alongside document preparation. There
 is no additional request or file beside `example/bundled.html`, including when
@@ -52,6 +63,7 @@ their source changes. Source and build helpers are included in the package.
 ```sh
 npm test
 npm run test:browser:native-css
+npm run test:browser:native-js
 node bench/native-css-runtime.mjs
 ```
 
@@ -62,6 +74,19 @@ inputs. They also check callback reentrancy, callback exceptions, small-input
 routing, invalid binaries, and real runtime dispatch.
 They also compare native `srcset` tokenization and assembly with the JS path,
 including commas, future descriptor syntax, malformed inputs, and UTF-16.
+Scope tests compare complete rewritten source against the JS backend on the
+existing Annex B, global-function and direct-eval corpora, contextual eval,
+modules, destructuring, and large scripts that grow WASM memory. The focused JS
+browser runner executes existing scope, function-constructor, function-source,
+worker, and direct-eval suites from the standalone file in Firefox and Chromium,
+with native code enabled and deliberately blocked. Set `NATIVE_JS_BROWSER` to
+run only one engine. These tests assert actual native dispatch as well as results.
+The separate global-function browser fixture runs in Chromium because its native
+comparison uses CDP after replacing `window.eval`; the unit corpus and other
+global/Annex B browser cases cover both backends without that restriction.
+The full constructor fixture also runs only in Chromium: its import-attribute
+getter-order comparison differs in Firefox. The shared Annex B matrix tests
+authored and `Function`-constructed code in both engines.
 
 The browser runner opens the actual standalone artifact in Firefox and Chromium,
 with normal and denied storage, and both native-enabled and compilation-blocked
@@ -79,7 +104,8 @@ the earlier scanner gain. Correctness precedes timing. The benchmark includes
 async response handling, native routing, conversion costs, and UTF-8 consumption
 of the final output; it does not measure complete page-load or rendering time.
 Seven timing samples, input hashes, browser versions, CPU model, binary hash,
-and actual dispatch counters are recorded in `PERFORMANCE.json`. Inputs and
+and actual dispatch counters are recorded in `PERFORMANCE.json` (the archived
+CSS/srcset build before the scope port). Inputs and
 fresh results are cached under `.temp/native-css-runtime/`.
 
 The large synthetic gains include replacing repeated JS string concatenation

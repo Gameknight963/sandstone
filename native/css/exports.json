@@ -8,5 +8,7 @@
   "_restore_css_nodes",
   "_apply_css_values",
   "_scan_srcset",
-  "_apply_srcset_urls"
+  "_apply_srcset_urls",
+  "_reserve_scope_nodes",
+  "_build_scopes"
 ]

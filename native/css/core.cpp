@@ -1,5 +1,6 @@
-// Pure CSS work only. Browser APIs, networking and small operations remain JS.
+// Pure rewriting passes. Browser APIs and networking remain JS.
 #include "css.cpp"
+#include "../javascript/scopes.cpp"
 #include <unordered_map>
 
 struct PackedEdit { U start, end, offset, length; double order; };

@@ -2,6 +2,7 @@ import { parse } from "../javascript_parser.mjs";
 import {function_source_entries} from './function_sources.mjs';
 import {static_module_type} from '../module_attributes.mjs';
 import {worker_loader_imports} from './worker_loaders.mjs';
+import {native_javascript_scopes} from '../../native/css.mjs';
 const terminated_nodes=new Set(['ExpressionStatement','VariableDeclaration','ReturnStatement','ThrowStatement','BreakStatement','ContinueStatement','DebuggerStatement','DoWhileStatement','PropertyDefinition','FieldDefinition']);
 
 class Scope {
@@ -140,7 +141,39 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
   const root=new Scope(null,"function");root.strict=module||!!evalContext?.strict||strictBody(ast);
   root.container=ast;
   if(evalContext?.declarationScope){root.evalScope=evalContext.declarationScope;root.evalScopeOptional=true;}
-  build(ast,root);
+  const nativeScopes=native_javascript_scopes(ast,names,module,!!evalContext?.strict);
+  if(nativeScopes){
+    const {nodes,strings,parents,scopes:records,info,bindings:bound,legacy,globals,declarations:declared}=nativeScopes;
+    const environments=[null,root],kinds=['function','block','with'];
+    for(let id=1;id<records.length/7;id++){
+      const at=id*7,parent=records[at],flags=records[at+2];
+      const scope=id===1?root:new Scope(environments[parent],kinds[records[at+1]]);
+      environments[id]=scope;scope.strict=!!(flags&1);
+      if(flags&2)scope.body=true;
+      if(flags&4)scope.parameterScope=true;
+      if(flags&8)scope.preserveEval=true;
+      if(records[at+3])scope.container=nodes[records[at+3]];
+      if(records[at+4])scope.bodyNode=nodes[records[at+4]];
+      if(records[at+5])scope.functionNode=nodes[records[at+5]];
+      if(records[at+6])scope.parameters=environments[records[at+6]].names;
+    }
+    for(let id=1;id<nodes.length;id++){
+      const node=nodes[id],at=id*4;
+      scopes.set(node,environments[info[at]]);
+      if(info[at+1]){bindings.add(node);bindingScopes.set(node,environments[info[at+1]]);}
+      if(info[at+2])functionScopes.set(node,environments[info[at+2]]);
+      if(info[at+3])withScopes.set(node,environments[info[at+3]]);
+      if(node.type==='Identifier')identifiers.add(node.name);
+      if(node.type==='PrivateIdentifier')privateNames.add(node.name);
+    }
+    for(let i=0;i<bound.length;i+=3){
+      const scope=environments[bound[i]],name=nodes[bound[i+1]].name;
+      scope.names.add(name);if(bound[i+2])scope.lexical.add(name);
+    }
+    for(let i=0;i<legacy.length;i+=3)legacyFunctions.push({node:nodes[legacy[i]],scope:environments[legacy[i+1]],implicit:!!legacy[i+2]});
+    for(const name of globals)globalFunctions.add(strings[name]);
+    for(const id of declared)declarations.push({node:nodes[id],parent:parents[id]});
+  }else build(ast,root);
   const workerImports=new WeakSet();
   if(workerLoaders&&!module)for(const entry of worker_loader_imports(ast)){
     const scope=scopes.get(entry.imported.callee);let dynamic=false;

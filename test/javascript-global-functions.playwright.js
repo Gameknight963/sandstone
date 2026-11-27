@@ -1,4 +1,4 @@
-async(page,cases)=>{
+async(page,cases,progress=()=>{})=>{
   cases=[...cases,
     {name:'anonymous default export',mode:'module',external:true,importDefault:true,source:'export default function(){return fetch()}'},
     {name:'anonymous async default export',mode:'module',external:true,importDefault:true,source:'export default async function(){return fetch()}'}
@@ -24,11 +24,13 @@ async(page,cases)=>{
     },{url,pages,scripts});
     for(let index=0;index<cases.length;index++){
       const target=url+'case/'+index,test=cases[index];
+      progress({name:test.name,phase:'native'});
       await native.goto(target);
       // CDP evaluates directly, even when the authored page replaces eval.
       const result=await cdp.send('Runtime.evaluate',{expression:read,awaitPromise:true,returnByValue:true});
       if(result.exceptionDetails)throw new Error('Native global function query failed: '+test.name);
       const expected=JSON.parse(result.result.value);
+      progress({name:test.name,phase:'proxy'});
       await page.evaluate(target=>main_frame.navigate_to(target),target);
       const actual=JSON.parse(await page.evaluate(source=>main_frame.eval_js(source),read));
       if(!expected.complete||JSON.stringify(actual)!==JSON.stringify(expected))throw new Error('Global function declaration parity ('+test.name+'): '+JSON.stringify({expected,actual}));

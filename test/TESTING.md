@@ -36,6 +36,7 @@ dotnet test                    # C# workflows; public-site tests are skipped
 npm run test:browser:ui         # C# deterministic workflows only
 npm run test:browser:runtime    # JavaScript browser API/semantic tests
 npm run test:browser:native-css # Native CSS/fallback matrix and CSS fixtures
+npm run test:browser:native-js  # C++ scope/fallback and JS execution semantics
 npm run test:browser            # Both deterministic browser suites
 npm run test:relay              # Real local HTTP/WebSocket relay fixtures
 ```
