@@ -47,7 +47,7 @@ for(const [name,engine]of Object.entries(engines).filter(([name])=>!process.env.
     if(name==='chromium')await check('constructors',()=>constructors(page));
     await check('function sources',()=>sources(page));
     await check('source text uploads',async()=>{
-      const ascii='source-'.repeat(1024),unicode='世界😀\ud800\0\ufeff';
+      const ascii='source-'.repeat(16384),unicode='世界😀\ud800\0\ufeff';
       const scripts=[`window.uploadResult={ascii:${JSON.stringify(ascii)}};`,`window.uploadResult.unicode=${JSON.stringify(unicode)};/*${'世界😀'.repeat(2048)}*/`];
       const result=await page.evaluate(async scripts=>{
         const address='https://native-text.test/';

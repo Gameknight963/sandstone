@@ -69,7 +69,7 @@ and `generated_evals`/`generated_units` buffer counters expose this path;
 `replacement_units` counts uploaded text, excluding text generated in C++.
 
 ABI 6 adds a shared ASCII source-upload path in `native/text.cpp`. For ASCII
-strings of at least 4,096 UTF-16 units, browser `TextEncoder.encodeInto` writes
+strings of at least 65,536 UTF-16 units, browser `TextEncoder.encodeInto` writes
 one byte per unit and C++ widens those bytes into the owned UTF-16 buffer. This
 avoids a JS `charCodeAt` call for every unit. Smaller strings, Unicode, lone
 surrogates, and browsers without `encodeInto` keep the original UTF-16 copy.
@@ -78,6 +78,8 @@ The temporary byte buffer is reused and adds about one byte per source unit
 `native_css_status().text_uploads` reports ASCII and UTF-16 operation/unit counts.
 The benchmark's `source-upload` operation includes allocation, upload, release,
 and UTF-8 consumption of the original source; it excludes parsing and rewriting.
+Widening uses WASM SIMD for 16 units per iteration and a scalar tail. The module
+requires SIMD support; browsers that cannot compile it retain the JS backend.
 
 The frame initializes the embedded bytes alongside document preparation. There
 is no additional request or file beside `example/bundled.html`, including when

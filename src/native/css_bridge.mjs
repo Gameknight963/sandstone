@@ -3,9 +3,10 @@ import {scope_bridge} from './scope_bridge.mjs';
 export async function create_css_bridge(bytes) {
   let wasm, supports, callback_error;
   const encoder=typeof TextEncoder==='function'?new TextEncoder():null,nonAscii=/[^\x00-\x7f]/;
+  const minimum_ascii_units=65536;
   const uploads={ascii:0,utf16:0,ascii_units:0,utf16_units:0};
   function write_text(pointer,source){
-    if(source.length>=4096&&encoder?.encodeInto&&!nonAscii.test(source)){
+    if(source.length>=minimum_ascii_units&&encoder?.encodeInto&&!nonAscii.test(source)){
       const input=wasm.reserve_text_bytes(source.length);
       const encoded=encoder.encodeInto(source,new Uint8Array(wasm.memory.buffer,input,source.length));
       if(encoded.read===source.length&&encoded.written===source.length&&wasm.widen_ascii(pointer,source.length)){
@@ -108,7 +109,7 @@ export async function create_css_bridge(bytes) {
   const readScopes=scope_bridge(wasm,write_text);
   return {
     javascript_stats:()=>({...javascript}),
-    text_stats:()=>({...uploads}),
+    text_stats:()=>({...uploads,minimum_units:minimum_ascii_units}),
     openJavascript,
     scopes(ast,targets,module,strict,source,sources,retain=false){
       const script=retain&&sources?openJavascript(source):null;
