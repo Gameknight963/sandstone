@@ -48,23 +48,33 @@ export function create_cache_api({command,fetch,Request:RequestClass}){
     if(inputs===null||!['object','function'].includes(typeof inputs)||typeof inputs[Symbol.iterator]!=='function')throw new TypeError('Cache requests must be a sequence');
     const requests=Array.from(inputs,input=>input instanceof NativeRequest?input:new RequestClass(input));
     for(const input of requests)validate_put(request_data(input),{status:200,headers:[]});
-    const abort=new NativeAbortController(),cleanup=[];
-    const signals=requests.map(input=>{
-      const controller=new NativeAbortController();
-      for(const source of [input.signal,abort.signal]){
-        const cancel=()=>controller.abort(source.reason);
-        if(source.aborted)cancel();else{source.addEventListener('abort',cancel,{once:true});cleanup.push(()=>source.removeEventListener('abort',cancel));}
-      }
-      return controller.signal;
+    const abort=new NativeAbortController();
+    const cleanup=requests.map(input=>{
+      const source=input.signal,cancel=()=>abort.abort(source.reason);
+      if(source.aborted)cancel();else source.addEventListener('abort',cancel,{once:true});
+      return ()=>source.removeEventListener('abort',cancel);
     });
     try{
-      const responses=await Promise.all(requests.map(async(input,index)=>{
-        const response=await fetch(input,{signal:signals[index]});
-        const metadata=response_metadata(response);
-        if(metadata.status<200||metadata.status>299)throw new TypeError('Cache add request failed');
-        validate_put(request_data(input),metadata);return response;
-      }));
-      const entries=await Promise.all(responses.map(async(response,index)=>({request:request_data(requests[index]),response:await snapshot(response)})));
+      // Background precaches can contain thousands of files. Bound the whole
+      // transfer, including its body, so they cannot flood the relay while a
+      // page is loading its interactive resources. Preserve input order and
+      // commit only after every response has been consumed successfully.
+      const entries=new Array(requests.length);let next=0;
+      async function collect(){
+        while(next<requests.length){
+          if(abort.signal.aborted)throw abort.signal.reason;
+          const index=next++,input=requests[index];
+          try{
+            const response=await fetch(input,{signal:abort.signal});
+            const metadata=response_metadata(response);
+            if(metadata.status<200||metadata.status>299)throw new TypeError('Cache add request failed');
+            validate_put(request_data(input),metadata);
+            entries[index]={request:request_data(input),response:await snapshot(response)};
+            cleanup[index]();
+          }catch(error){abort.abort(error);throw error;}
+        }
+      }
+      await Promise.all(Array.from({length:Math.min(8,requests.length)},collect));
       await command({cache:id,method:'batch',entries});
     }catch(error){abort.abort(error);throw error;}
     finally{for(const remove of cleanup)remove();}

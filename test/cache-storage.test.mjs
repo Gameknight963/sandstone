@@ -113,3 +113,59 @@ test('Failed cache batches abort unfinished sibling fetches and preserve request
   const controller=new AbortController();controller.abort();
   await assert.rejects(cache.add(new Request(origin+'/aborted',{signal:controller.signal})),{name:'AbortError'});
 });
+
+test('Bulk cache fills bound complete transfers and preserve input order despite out-of-order bodies',async()=>{
+  const release=new Map(),started=[];let active=0,maximum=0;
+  const {api}=environment(async request=>{
+    started.push(request.url);maximum=Math.max(maximum,++active);
+    return new Response(new ReadableStream({start(controller){release.set(request.url,()=>{active--;controller.enqueue(new TextEncoder().encode(request.url));controller.close();});}}));
+  });
+  const cache=await api.caches.open('bounded'),urls=Array.from({length:25},(_,i)=>origin+'/'+i);
+  await cache.addAll([]);
+  const pending=cache.addAll(urls),turn=()=>new Promise(resolve=>setImmediate(resolve));
+  await turn();assert.equal(started.length,8,'Headers alone must not free a transfer slot');
+  assert.deepEqual(await cache.keys(),[],'Incomplete batches must stay invisible');
+  while(release.size){const [url,finish]=[...release].at(-1);release.delete(url);finish();await turn();}
+  await pending;
+  assert.equal(started.length,25);assert.equal(maximum,8);assert.equal(active,0);
+  assert.deepEqual((await cache.keys()).map(request=>request.url),urls);
+  assert.deepEqual(await Promise.all((await cache.matchAll()).map(response=>response.text())),urls);
+});
+
+test('A cache body failure aborts header waits and queued requests without committing partial entries',{timeout:2000},async()=>{
+  const started=[],cancelled=[];
+  const {api}=environment(async(request,{signal})=>{
+    started.push(request.url);
+    if(request.url.endsWith('/0'))return new Response(new ReadableStream({start(controller){controller.error(new TypeError('body failed'));}}));
+    return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>{cancelled.push(request.url);reject(signal.reason);},{once:true}));
+  });
+  const cache=await api.caches.open('body-failure');
+  await assert.rejects(cache.addAll(Array.from({length:25},(_,i)=>'/'+i)),{message:'body failed'});
+  assert.equal(started.length,8);assert.equal(cancelled.length,7);assert.deepEqual(await cache.keys(),[]);
+});
+
+test('Aborting a queued cache request cancels the active batch immediately',{timeout:2000},async()=>{
+  const started=[],cancelled=[];
+  const {api}=environment(async(request,{signal})=>{
+    started.push(request.url);
+    return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>{cancelled.push(request.url);reject(signal.reason);},{once:true}));
+  });
+  const cache=await api.caches.open('queued-abort'),controller=new AbortController(),reason=new DOMException('Cancelled queued input','AbortError');
+  const urls=Array.from({length:25},(_,i)=>i===20?new Request(origin+'/'+i,{signal:controller.signal}):'/'+i);
+  const pending=cache.addAll(urls);assert.equal(started.length,8);controller.abort(reason);
+  await assert.rejects(pending,error=>error===reason);
+  assert.equal(started.length,8);assert.equal(cancelled.length,8);assert.deepEqual(await cache.keys(),[]);
+});
+
+test('Aborting an already-consumed cache input does not cancel unfinished siblings',async()=>{
+  let finish,activeSignal;
+  const {api}=environment(async(request,{signal})=>{
+    if(request.url.endsWith('/done'))return new Response('done');
+    activeSignal=signal;return new Promise((resolve,reject)=>{finish=()=>resolve(new Response('pending'));signal.addEventListener('abort',()=>reject(signal.reason),{once:true});});
+  });
+  const cache=await api.caches.open('consumed-abort'),controller=new AbortController();
+  const pending=cache.addAll([new Request(origin+'/done',{signal:controller.signal}),'/pending']);
+  await new Promise(resolve=>setImmediate(resolve));controller.abort();
+  assert.equal(activeSignal.aborted,false);finish();await pending;
+  assert.deepEqual(await Promise.all((await cache.matchAll()).map(response=>response.text())),['done','pending']);
+});
