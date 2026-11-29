@@ -4,16 +4,17 @@ const call=(node,name,args)=>node?.type==='CallExpression'&&node.callee.type==='
 // AMD's worker script transport already has success/error callbacks and an
 // asynchronous fetch branch. Adapt that transport, never arbitrary synchronous
 // importScripts calls or a worker's own message protocol.
-export function worker_loader_imports(ast){
+export function worker_loader_imports(ast,index){
+  if(index&&!index.workerNodes.length)return [];
   const result=[];
-  function children(node,visit){
+  const children=index?.children||function(node,visit){
     for(const value of Object.values(node)){
       if(Array.isArray(value)){for(const child of value)if(child?.type)visit(child);}
       else if(value?.type)visit(value);
     }
-  }
-  const parents=new WeakMap(),variables=new WeakMap();
-  (function index(node){children(node,child=>{parents.set(child,node);index(child);});})(ast);
+  };
+  const parents=index?{get:index.parent}:new WeakMap(),variables=new WeakMap();
+  if(!index)(function index(node){children(node,child=>{parents.set(child,node);index(child);});})(ast);
   const functions=new Set(['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression']);
   function pattern(node,name){
     if(!node)return;
@@ -113,8 +114,10 @@ export function worker_loader_imports(ast){
     }
     find(fn.body);
   }
-  function visit(node){if(node.type==='MethodDefinition')method(node);promise(node);children(node,visit);}
-  visit(ast);return result;
+  function visit(node){if(node.type==='MethodDefinition')method(node);promise(node);}
+  if(index)for(const id of index.workerNodes)visit(index.nodes[id]);
+  else (function walk(node){visit(node);children(node,walk);})(ast);
+  return result;
 }
 
 // Discovery can omit these asynchronous transports only when their native

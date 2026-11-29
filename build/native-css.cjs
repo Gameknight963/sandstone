@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node
 const root=path.resolve(__dirname,'..'),manifestPath=path.join(root,'vendor/native/css.manifest.json');
 const sources=['native/css/css.cpp','native/css/core.cpp','native/javascript/scopes.cpp','native/javascript/edits.cpp','native/css/exports.json','native/css/build.sh'];
 const hash=value=>createHash('sha256').update(value).digest('hex');
-const snapshot=()=>({abi:3,binary:hash(fs.readFileSync(path.join(root,'vendor/native/css.wasm'))),
+const snapshot=()=>({abi:4,binary:hash(fs.readFileSync(path.join(root,'vendor/native/css.wasm'))),
   sources:Object.fromEntries(sources.map(name=>[name,hash(fs.readFileSync(path.join(root,name),'utf8').replace(/\r\n/g,'\n'))]))});
 function verify(){
   try{

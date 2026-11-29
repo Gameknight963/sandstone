@@ -5,6 +5,8 @@ import {runInThisContext} from 'node:vm';
 import {blockFunctionCases,globalBlockFunctionCases} from './javascript-block-functions-cases.mjs';
 import {globalFunctionCases} from './javascript-global-functions-cases.mjs';
 import {verifyDirectEval} from './direct-eval.playwright.mjs';
+import {verifyWorkerLoaders} from './worker-loaders.playwright.mjs';
+import {verifyPromiseWorkerLoaders} from './worker-promise-loaders.playwright.mjs';
 
 const root=new URL('../',import.meta.url),artifact=new URL('example/bundled.html',root).href;
 const bytes=await readFile(new URL('vendor/native/css.wasm',root));
@@ -45,11 +47,14 @@ for(const [name,engine]of Object.entries(engines).filter(([name])=>!process.env.
     if(name==='chromium')await check('constructors',()=>constructors(page));
     await check('function sources',()=>sources(page));
     await check('worker scopes',()=>workers(page));
+    await check('worker callback loaders',()=>verifyWorkerLoaders(page));
+    await check('worker Promise loaders',()=>verifyPromiseWorkerLoaders(page));
+    await check('worker lexical Promise loaders',()=>verifyPromiseWorkerLoaders(page,{lexical:true}));
     await check('direct eval',()=>verifyDirectEval(page));
     const status=await page.evaluate(()=>main_frame.eval_js('JSON.stringify(sandstone_frame.native_css_status())')).then(JSON.parse);
     assert.equal(status.ready,!blocked,status.failure);
     assert.equal(status.calls.scopes>0,!blocked,'Expected actual C++ scope construction, or explicit JS fallback');
-    for(const operation of ['sourceEntries','javascript'])assert.equal(status.calls[operation]>0,!blocked,'Expected C++ '+operation+' or explicit JS fallback');
+    for(const operation of ['astIndex','sourceEntries','javascript'])assert.equal(status.calls[operation]>0,!blocked,'Expected C++ '+operation+' or explicit JS fallback');
     if(!blocked){assert.equal(status.javascript_buffers.active,0);assert.equal(status.javascript_buffers.opened,status.javascript_buffers.closed);}
     console.log(JSON.stringify({browser:name,blocked,calls:status.calls,buffers:status.javascript_buffers,passed}));
   }finally{await browser.close();}

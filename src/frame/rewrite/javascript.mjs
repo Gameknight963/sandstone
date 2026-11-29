@@ -23,6 +23,7 @@ function children(node, callback) {
 }
 
 export function rewrite_source(source, globals, {module = false, url,importReferrer=url, resolve,resolveNamespace, stripAttributes = false, sourceURL, contextName='__ctx__',globalName=contextName,thisName='__get_this__',withContext='(function(){return this})().__ctx__',dynamicImport=false,preserveWith=false,preserveDirectEval=false,preserveGlobalScope=false,evalMode=false,functionSources,rewriteThis=true,directEval=false,evalContext,workerLoaders=false} = {}) {
+  let walkChildren=children;
   const runtimeContext=evalContext?.withToken?evalContext.withToken+'.context':contextName;
   let named=false;
   const onComment=sourceURL?(type,text)=>{
@@ -43,6 +44,7 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
   const bindingScopes=new WeakMap(),withScopes=new WeakMap(),namedEvalDeclarations=new WeakSet();
   const names = new Set(globals.filter(name=>!evalContext?.locals?.includes(name)));
   const nativeScopes=native_javascript_scopes(ast,names,module,!!evalContext?.strict,source,!!functionSources,true);
+  if(nativeScopes)walkChildren=nativeScopes.children;
   let sourceRenderer;
   try{
   const edits = functionSources?functionSources.register(source,nativeScopes?.sourceEntries??function_source_entries(ast,source)):[];
@@ -53,7 +55,7 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
   const containsEval=node=>{
     if(evalIdentifiers.has(node))return evalIdentifiers.get(node);
     let found=node.type==='Identifier'&&node.name==='eval';
-    children(node,child=>{found=containsEval(child)||found;});
+    walkChildren(node,child=>{found=containsEval(child)||found;});
     evalIdentifiers.set(node,found);return found;
   };
   const untouchedAsm=node=>node?.type==='BlockStatement'&&node.body[0]?.directive==='use asm'&&!containsEval(node);
@@ -102,7 +104,7 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
         if(node.id?.name==='eval')bindingScopes.get(node.id).preserveEval=true;
       }
       if(node.body.type==='BlockStatement')functionBodies.add(node.body);
-      children(node,(child,key)=>build(child,key==='body'?bodyScope:scope,node));
+      walkChildren(node,(child,key)=>build(child,key==='body'?bodyScope:scope,node));
       return;
     } else if(node.type==='WithStatement'){
       scopes.set(node,scope);build(node.object,scope,node);
@@ -140,7 +142,7 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
       if(node.kind==='var'&&scope.variable()===root)declarations.push({node,parent});
     }
     if (node.type === "ImportDeclaration") node.specifiers.forEach(specifier => bind(specifier.local, scope,true));
-    children(node, child => build(child, scope,node));
+    walkChildren(node, child => build(child, scope,node));
   }
   const root=new Scope(null,"function");root.strict=module||!!evalContext?.strict||strictBody(ast);
   root.container=ast;
@@ -178,7 +180,7 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
     for(const id of declared)declarations.push({node:nodes[id],parent:parents[id]});
   }else build(ast,root);
   const workerImports=new WeakSet();
-  if(workerLoaders&&!module)for(const entry of worker_loader_imports(ast)){
+  if(workerLoaders&&!module)for(const entry of worker_loader_imports(ast,nativeScopes)){
     const scope=scopes.get(entry.imported.callee);let dynamic=false;
     for(let current=scope;current;current=current.parent)if(current.kind==='with')dynamic=true;
     if(entry.promise){
@@ -234,9 +236,9 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
       if(node.type==='FunctionDeclaration'&&node.id&&aliasOwner(node.id)){
         namedEvalDeclarations.add(node);const owner=bindingScopes.get(node.id);if(owner?.container)nameContainers.add(owner.container);
       }
-      children(node,prepare);
     };
-    prepare(ast);
+    if(nativeScopes)for(const id of nativeScopes.prepareNodes)prepare(nativeScopes.nodes[id]);
+    else {const walk=node=>{prepare(node);walkChildren(node,walk);};walk(ast);}
   }
   const lexicals=!module&&!evalMode?[...root.lexical].filter(name=>names.has(name)):[];
   if(lexicals.length){
@@ -371,9 +373,9 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
           }
         }
       }
-      children(node,discover);
     };
-    discover(ast);
+    if(nativeScopes)for(const id of nativeScopes.evalNodes)discover(nativeScopes.nodes[id]);
+    else {const walk=node=>{discover(node);walkChildren(node,walk);};walk(ast);}
   }
   if(evalContext&&!root.strict&&!evalContext.global&&root.evalScope){
     const declared=[...root.names].filter(name=>names.has(name)&&!root.lexical.has(name));
@@ -532,7 +534,7 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
         edits.push([node.start, node.end, `${shorthand||defaultShorthands.has(node) ? node.name + ": " : ""}${expression}`]);
       }
     }
-    children(node, (child, childKey) => visit(child, node, childKey,inWith||node.type==='WithStatement'&&childKey==='body',withToken));
+    walkChildren(node, (child, childKey) => visit(child, node, childKey,inWith||node.type==='WithStatement'&&childKey==='body',withToken));
   }
   visit(ast,undefined,undefined,!!evalContext?.withToken,evalContext?.withToken||null);
   sourceRenderer=create_source_renderer(source,edits,nativeScopes?.script);

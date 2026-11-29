@@ -12,8 +12,8 @@ import {summarize} from './native-javascript-summary.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),out=resolve(root,'.temp/native-javascript-runtime');
 await mkdir(out,{recursive:true});
-const previousRevision=process.env.NATIVE_JS_BENCH_PREVIOUS||'dfc0ed2',currentRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
-const previousFiles=['src/frame/rewrite/javascript.mjs','src/frame/rewrite/source_edits.mjs','src/native/css.mjs','src/native/css_bridge.mjs','src/native/scope_bridge.mjs'];
+const previousRevision=process.env.NATIVE_JS_BENCH_PREVIOUS||'6d6dd26',currentRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+const previousFiles=['src/frame/rewrite/javascript.mjs','src/frame/rewrite/source_edits.mjs','src/frame/rewrite/worker_loaders.mjs','src/native/css.mjs','src/native/css_bridge.mjs','src/native/scope_bridge.mjs'];
 const replacements=new Map(),snapshots={};
 const hash=value=>createHash('sha256').update(value).digest('hex');
 for(const [index,name]of previousFiles.entries()){

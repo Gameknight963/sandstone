@@ -10,6 +10,7 @@ import {create_function_sources,function_source_entries} from '../src/frame/rewr
 import {parse} from '../src/frame/javascript_parser.mjs';
 import {create_css_bridge} from '../src/native/css_bridge.mjs';
 import {render_source_edits,create_source_renderer} from '../src/frame/rewrite/source_edits.mjs';
+import {worker_loader_imports} from '../src/frame/rewrite/worker_loaders.mjs';
 
 const globals=['fetch','location','window','globalThis','eval','Promise','importScripts','Object'];
 const cases=[
@@ -217,5 +218,45 @@ test('C++ function source discovery retains static method trivia and exact marke
     const source='class C {static '+gap+'get value(){return location} static '+gap+'["method"](a=()=>1){return a()} static(){return 2} #method(){} static field=()=>location} const o={get x(){return 1},set x(value){},*["x"](){yield 1},f:function(){},arrow:()=>1};';
     const ast=parse(source,{ranges:true,next:true,webcompat:true});
     assert.deepEqual(core.scopes(ast,new Set(),false,false,source,true).sourceEntries,function_source_entries(ast,source));
+  }
+});
+
+test('Native AST indexing preserves exact child keys/order and conservative eval candidates',async()=>{
+  const core=await create_css_bridge(await readFile(new URL('../vendor/native/css.wasm',import.meta.url)));
+  const sources=[
+    {source:'function eval(){return 1} function f({eval=()=>1}={}){eval("x");eval?.("x");eval.call(null,"x");object.eval("x");(0,eval)("x")}const {eval:other}=object;'},
+    {source:'class C {#field;static{let local} get [location](){return this.#field} method(x=()=>location){return x()}}'},
+    {source:'import {value as local} from "module" with {type:"json"};export {local as value};export default ()=>local;',module:true},
+    {source:'const o={fetch,fetch:location,[location]:fetch,method(){return this},get value(){return location}};label:for(const value of items){if(value)continue label;break label}'},
+    {source:'function \\u0065val(){return 1} with(object){eval("x")} try{throw 1}catch({eval}){eval("x")}'},
+    {source:'class Loader {load(manager,url,loaded,failed){const options=manager.getConfig().getOptionsLiteral();try{options.policy&&(url=options.policy(url)),importScripts(url),loaded()}catch(error){failed(error)}}}function load(url){return new Promise(loaded=>{if("document" in self){throw new Error("Wrong transport")}else self.moduleURL=url,importScripts(url),loaded()});}'},
+    {source:await readFile(new URL('../node_modules/axios/dist/axios.min.js',import.meta.url),'utf8')}
+  ];
+  for(const {source,module=false}of sources){
+    const ast=parse(source,{module,ranges:true,next:true,webcompat:true}),tree=core.scopes(ast,new Set(globals),module,false,source,true);
+    const prepared=[],calls=[],workers=[];
+    for(const node of tree.nodes.slice(1)){
+      const expected=[];
+      for(const [key,value]of Object.entries(node)){
+        if(key==='parent'||key==='path')continue;
+        if(Array.isArray(value)){for(const child of value)if(child?.type)expected.push([child,key]);}
+        else if(value?.type)expected.push([value,key]);
+      }
+      const actual=[];tree.children(node,(child,key)=>actual.push([child,key]));
+      assert.equal(actual.length,expected.length);
+      for(let i=0;i<expected.length;i++){assert.equal(actual[i][0],expected[i][0]);assert.equal(actual[i][1],expected[i][1]);}
+      if(node.type==='FunctionDeclaration'&&node.id?.name==='eval'||node.type==='Property'&&node.shorthand&&node.value.type==='AssignmentPattern'&&node.value.left.type==='Identifier'&&node.value.left.name==='eval')prepared.push(node);
+      if(node.type==='CallExpression'&&!node.optional&&node.callee.type==='Identifier'&&node.callee.name==='eval')calls.push(node);
+      if(node.type==='MethodDefinition'||node.type==='NewExpression'&&node.callee.type==='Identifier'&&node.callee.name==='Promise')workers.push(node);
+    }
+    assert.deepEqual([...tree.prepareNodes].map(id=>tree.nodes[id]),prepared);
+    assert.deepEqual([...tree.evalNodes].map(id=>tree.nodes[id]),calls);
+    assert.deepEqual([...tree.workerNodes].map(id=>tree.nodes[id]),workers);
+    assert.deepEqual(worker_loader_imports(ast,tree),worker_loader_imports(ast));
+    const first=[];tree.children(ast,(child,key)=>first.push([child,key]));
+    // Other native operations may grow and overwrite the WASM scratch arrays.
+    core.prepare('.x{background:url(icon)}'.repeat(10000),'indexed-');
+    const after=[];tree.children(ast,(child,key)=>after.push([child,key]));
+    assert.deepEqual(after,first);
   }
 });

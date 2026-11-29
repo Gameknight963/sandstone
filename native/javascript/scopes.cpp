@@ -14,11 +14,11 @@ enum Type : ID {
   ClassDeclaration, ClassExpression, BlockStatement, CatchClause, ForStatement,
   ForInStatement, ForOfStatement, VariableDeclaration, ImportDeclaration,
   AssignmentPattern, RestElement, ArrayPattern, ObjectPattern, IfStatement,
-  MethodDefinition, Property, ClassBody
+  MethodDefinition, Property, ClassBody, CallExpression, NewExpression
 };
 enum Key : ID { Generic, Id, Body, Params, Object, Discriminant, Cases, Param,
-  Declarations, Specifiers, Local, Left, Argument, Elements, Properties, Value };
-enum NodeFlag : ID { Async=1, Generator=2, Var=4, UseStrict=8, UseAsm=16, Target=32, Eval=64, Static=128, Method=256, Accessor=512 };
+  Declarations, Specifiers, Local, Left, Argument, Elements, Properties, Value, Callee };
+enum NodeFlag : ID { Async=1, Generator=2, Var=4, UseStrict=8, UseAsm=16, Target=32, Eval=64, Static=128, Method=256, Accessor=512, Shorthand=1024, Optional=2048, PromiseName=4096 };
 enum ScopeFlag : ID { Strict=1, FunctionBody=2, Parameters=4, PreserveEval=8 };
 enum Kind : ID { Function, Block, With };
 struct Node { ID type, name, flags, parent, first, next, key, start, end; };
@@ -35,7 +35,11 @@ static std::vector<ID> globals, declarations;
 static std::vector<uint8_t> contains_eval, function_bodies;
 struct SourceEntry { ID start, end, offset; };
 static std::vector<SourceEntry> source_entries;
-static ID scope_header[13];
+struct Edges { ID first,next,key; };
+static_assert(sizeof(Edges)==12);
+static std::vector<Edges> edges;
+static std::vector<ID> prepare_nodes,eval_nodes,worker_nodes;
+static ID scope_header[21];
 static_assert(sizeof(Node)==36 && sizeof(Scope)==28 && sizeof(Info)==16 && sizeof(SourceEntry)==12);
 
 static ID child(ID node, ID key) {
@@ -162,9 +166,30 @@ static ID skip_trivia(std::u16string_view source, ID start) {
   }
   return start;
 }
-static void collect_sources(std::u16string_view source) {
+static void analyze_nodes(std::u16string_view source,bool sources) {
+  edges.assign(nodes.size(),{});prepare_nodes.clear();eval_nodes.clear();worker_nodes.clear();
   for(ID id=1;id<nodes.size();++id) {
     const auto &node=nodes[id];
+    edges[id]={node.first,node.next,node.key};
+    // These conservative candidates still pass through the JS scope/option
+    // checks. All AST-shape filtering is performed once on the packed tree.
+    if(node.type==FunctionDeclaration) {
+      const auto &name=nodes[child(id,Id)];
+      if(name.type==Identifier && (name.flags & Eval))prepare_nodes.push_back(id);
+    }else if(node.type==Property && (node.flags & Shorthand)) {
+      const ID value=child(id,Value),left=child(value,Left);
+      if(nodes[value].type==AssignmentPattern && nodes[left].type==Identifier && (nodes[left].flags & Eval))prepare_nodes.push_back(id);
+    }
+    if(node.type==CallExpression && !(node.flags & Optional)) {
+      const auto &callee=nodes[child(id,Callee)];
+      if(callee.type==Identifier && (callee.flags & Eval))eval_nodes.push_back(id);
+    }
+    if(node.type==MethodDefinition)worker_nodes.push_back(id);
+    else if(node.type==NewExpression) {
+      const auto &callee=nodes[child(id,Callee)];
+      if(callee.type==Identifier && (callee.flags & PromiseName))worker_nodes.push_back(id);
+    }
+    if(!sources)continue;
     if(node.type!=FunctionDeclaration && node.type!=FunctionExpression && node.type!=ArrowFunctionExpression && node.type!=ClassDeclaration && node.type!=ClassExpression) continue;
     ID start=node.start,end=node.end;
     const auto &parent=nodes[node.parent];
@@ -197,11 +222,15 @@ uint32_t *build_scopes(uint32_t count, uint32_t module, uint32_t strict, uint32_
   if(module || strict || strict_body(1)) scopes[root].flags|=Strict;
   build(1,root,module);
   source_entries.clear();
-  if(sources) collect_sources(std::u16string_view(reinterpret_cast<const char16_t*>(source),length));
+  analyze_nodes(std::u16string_view(reinterpret_cast<const char16_t*>(source),length),sources);
   scope_header[0]=pointer(scopes); scope_header[1]=scopes.size(); scope_header[2]=pointer(info);
   scope_header[3]=pointer(bindings); scope_header[4]=bindings.size(); scope_header[5]=pointer(legacy); scope_header[6]=legacy.size();
   scope_header[7]=pointer(globals); scope_header[8]=globals.size(); scope_header[9]=pointer(declarations); scope_header[10]=declarations.size();
   scope_header[11]=pointer(source_entries);scope_header[12]=source_entries.size();
+  scope_header[13]=pointer(edges);scope_header[14]=edges.size();
+  scope_header[15]=pointer(prepare_nodes);scope_header[16]=prepare_nodes.size();
+  scope_header[17]=pointer(eval_nodes);scope_header[18]=eval_nodes.size();
+  scope_header[19]=pointer(worker_nodes);scope_header[20]=worker_nodes.size();
   return scope_header;
 }
 }
