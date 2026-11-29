@@ -48,6 +48,9 @@ export function create_cache_api({command,fetch,Request:RequestClass}){
     if(inputs===null||!['object','function'].includes(typeof inputs)||typeof inputs[Symbol.iterator]!=='function')throw new TypeError('Cache requests must be a sequence');
     const requests=Array.from(inputs,input=>input instanceof NativeRequest?input:new RequestClass(input));
     for(const input of requests)validate_put(request_data(input),{status:200,headers:[]});
+    // Fetch normally snapshots these before waiting for a connection. Queuing
+    // here must not let later header mutations change an unstarted request.
+    for(let i=0;i<requests.length;i++)requests[i]=new RequestClass(requests[i]);
     const abort=new NativeAbortController();
     const cleanup=requests.map(input=>{
       const source=input.signal,cancel=()=>abort.abort(source.reason);

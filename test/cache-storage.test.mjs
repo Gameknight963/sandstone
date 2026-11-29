@@ -67,6 +67,8 @@ test('Cache addAll fetches through its adapter and rejects failed or duplicate b
   await assert.rejects(cache.addAll(['/new','/fail']),TypeError);assert.equal(await cache.match('/new'),undefined);
   await assert.rejects(cache.addAll(['/duplicate#one','/duplicate#two']),{name:'InvalidStateError'});assert.equal(await cache.match('/duplicate'),undefined);
   const before=requests.length;await assert.rejects(cache.addAll(['data:text/plain,blocked']),TypeError);assert.equal(requests.length,before);
+  const invalid=new Request(origin+'/invalid',{method:'POST',body:'untouched'});
+  await assert.rejects(cache.addAll([invalid]),TypeError);assert.equal(invalid.bodyUsed,false);assert.equal(await invalid.text(),'untouched');
   assert.equal(await (await cache.match('/before')).text(),'before');
 });
 test('Rejected cache commits restore existing entries and their order before exposing another operation',async()=>{
@@ -115,19 +117,22 @@ test('Failed cache batches abort unfinished sibling fetches and preserve request
 });
 
 test('Bulk cache fills bound complete transfers and preserve input order despite out-of-order bodies',async()=>{
-  const release=new Map(),started=[];let active=0,maximum=0;
+  const release=new Map(),started=[],headers=[];let active=0,maximum=0;
   const {api}=environment(async request=>{
-    started.push(request.url);maximum=Math.max(maximum,++active);
+    started.push(request.url);headers.push(request.headers.get('x-version'));maximum=Math.max(maximum,++active);
     return new Response(new ReadableStream({start(controller){release.set(request.url,()=>{active--;controller.enqueue(new TextEncoder().encode(request.url));controller.close();});}}));
   });
   const cache=await api.caches.open('bounded'),urls=Array.from({length:25},(_,i)=>origin+'/'+i);
   await cache.addAll([]);
-  const pending=cache.addAll(urls),turn=()=>new Promise(resolve=>setImmediate(resolve));
+  const inputs=urls.map(url=>new Request(url,{headers:{'x-version':'original'}}));
+  const pending=cache.addAll(inputs),turn=()=>new Promise(resolve=>setImmediate(resolve));
+  inputs[20].headers.set('x-version','changed after queuing');
   await turn();assert.equal(started.length,8,'Headers alone must not free a transfer slot');
   assert.deepEqual(await cache.keys(),[],'Incomplete batches must stay invisible');
   while(release.size){const [url,finish]=[...release].at(-1);release.delete(url);finish();await turn();}
   await pending;
   assert.equal(started.length,25);assert.equal(maximum,8);assert.equal(active,0);
+  assert.deepEqual(headers,new Array(25).fill('original'));
   assert.deepEqual((await cache.keys()).map(request=>request.url),urls);
   assert.deepEqual(await Promise.all((await cache.matchAll()).map(response=>response.text())),urls);
 });
