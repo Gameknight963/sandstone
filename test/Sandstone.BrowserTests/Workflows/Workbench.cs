@@ -20,7 +20,7 @@ internal sealed partial class SiteWorkflows
             {
                 await Page.Keyboard.PressAsync("Control+Shift+p");
                 try { await input.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 500 }); }
-                catch (PlaywrightException) { }
+                catch (TimeoutException) { }
             }
             await input.FillAsync(">" + label); await Choose(label);
         }
@@ -34,7 +34,7 @@ internal sealed partial class SiteWorkflows
             await Command("Change Language Mode"); await input.FillAsync("JSON");
             var json = Surface.Locator(".quick-input-list .label-name").Filter(new() { HasTextRegex = new Regex("^JSON$") });
             try { await json.ClickAsync(new() { Timeout = 750 }); selected = true; break; }
-            catch (PlaywrightException error) when (error.Message.Contains("Timeout")) { }
+            catch (TimeoutException) { }
             await Page.Keyboard.PressAsync("Escape"); await Task.Delay(250);
         }
         if (!selected) throw new TimeoutException("VS Code's JSON language never became available.");
