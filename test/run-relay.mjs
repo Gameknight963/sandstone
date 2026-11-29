@@ -36,6 +36,7 @@ import {verify_worker_host_origins} from './worker-host-origins.playwright.mjs';
 import {verify_worker_preparation} from './worker-preparation.playwright.mjs';
 import {verify_actor_inbox} from './shared-worker-inbox.playwright.mjs';
 import {verify_shared_actor_coordinator} from './shared-worker-coordinator.playwright.mjs';
+import {verify_shared_worker_file} from './shared-worker-file.playwright.mjs';
 
 // Real libcurl/Wisp coverage, separate from the mocked transport fixtures. This
 // relay binds only loopback and permits connections only to this test's port.
@@ -369,6 +370,7 @@ try{
   console.log(JSON.stringify({fixture:'Retained worker script preparation controls',passed:await verify_worker_preparation(browser,origin,hostWorker)}));
   console.log(JSON.stringify({fixture:'Native actor buffered handoff controls',passed:await verify_actor_inbox(browser,origin)}));
   console.log(JSON.stringify({fixture:'Shared actor coordinator controls',passed:await verify_shared_actor_coordinator(browser,origin,hostWorker)}));
+  console.log(JSON.stringify({fixture:'Standalone worker fallback controls',passed:await verify_shared_worker_file(browser)}));
   const nativeContext=await browser.newContext(),nativePage=await nativeContext.newPage();
   const nativeMetadata=await verify_metadata({
     navigate:url=>nativePage.goto(url),evaluate:source=>metadata_evaluate(nativePage,false,source),
