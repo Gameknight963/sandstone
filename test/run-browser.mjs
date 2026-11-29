@@ -30,6 +30,7 @@ import {verifyIframeLocationEncoding} from './iframe-location-encoding.playwrigh
 import {verifyRedirectNavigation} from './redirect-navigation.playwright.mjs';
 import {verifyManualRedirects} from './manual-redirect.playwright.mjs';
 import {verifyResponseTypes} from './response-types.playwright.mjs';
+import {verifyRequestBodies} from './request-body.playwright.mjs';
 import {verifyResponseRedirect} from './response-redirect.playwright.mjs';
 import {verifySiteFileClearing} from './site-data-files.playwright.mjs';
 import {verifyHostSiteData} from './site-data-hosts.playwright.mjs';
@@ -603,6 +604,7 @@ try {
     finally{expectedDiagnostics.clear();}
     result.passed.push(...await timed(verifyRedirectNavigation(page), 'Redirect fragment navigation fixture'));
     result.passed.push(...await timed(verifyManualRedirects(page), 'Manual redirect filtering fixture'));
+    result.passed.push(...await timed(verifyRequestBodies(page), 'Request body stream fixture'));
     result.passed.push(...await timed(verifyResponseTypes(page), 'Fetch response filtering fixture'));
     result.passed.push(...await timed(verifyResponseRedirect(page), 'Response redirect factory fixture'));
     result.passed.push(...await timed(verifySiteFileClearing(page), 'Per-site file controls fixture'));

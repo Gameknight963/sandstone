@@ -29,6 +29,7 @@ export async function verifyServiceWorkerFetch(page){
           if(path==='/error'){event.respondWith(Response.error());return;}
           if(path==='/empty'){event.waitUntil(event.handled);event.respondWith(new Response(null,{status:204}));return;}
           if(path==='/echo'){event.respondWith(new Response(event.request.body));return;}
+          if(path==='/body-kind'){event.respondWith(new Response(JSON.stringify({absent:event.request.body===null,used:event.request.bodyUsed})));return;}
           if(path==='/inspect'){event.respondWith(new Response(JSON.stringify({cookie:event.request.headers.get('cookie'),destination:event.request.clone().destination,referrer:event.request.clone().referrer,client:!!event.clientId})));return;}
           event.respondWith(new Response(new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode('worker'));controller.close();}}),{headers:{'set-cookie':'forged=1'}}));
         };`;
@@ -47,6 +48,7 @@ export async function verifyServiceWorkerFetch(page){
       const synthetic=await fetch('/synthetic'),cookie=synthetic.headers.get('set-cookie'),body=await synthetic.text();
       const cached=await text('/cached'),fallback=await text('/fallback'),pass=await text('/pass');
       const echo=await(await fetch('/echo',{method:'POST',body:'posted'})).text();
+      const absentBody=await(await fetch('/body-kind',{method:'POST'})).json(),emptyBody=await(await fetch('/body-kind',{method:'POST',body:''})).json();
       const empty=await fetch('/empty');let error;try{await fetch('/error');}catch(value){error=value.name;}
       const redirect=await fetch('/redirect');const redirected={body:await redirect.text(),redirected:redirect.redirected};
       const manual=await fetch('/redirect',{redirect:'manual'}),manualRedirect={status:manual.status,ok:manual.ok,type:manual.type,body:manual.body};
@@ -58,9 +60,9 @@ export async function verifyServiceWorkerFetch(page){
       const streamAbort=new AbortController(),stream=await fetch('/stream-abort',{signal:streamAbort.signal}),reader=stream.body.getReader();await reader.read();streamAbort.abort();
       let streamError;try{await reader.read();}catch(error){streamError=error.name;}
       let streamNotified=false;for(let i=0;i<100;i++){try{streamNotified=await text('/stream-aborted')==='yes';}catch{}if(streamNotified)break;await new Promise(resolve=>setTimeout(resolve,10));}
-      return JSON.stringify({body,cookie,cached,fallback,pass,echo,empty:empty.status,error,redirected,manualRedirect,inspect,aborted,notified,streamError,streamNotified});
+      return JSON.stringify({body,cookie,cached,fallback,pass,echo,absentBody,emptyBody,empty:empty.status,error,redirected,manualRedirect,inspect,aborted,notified,streamError,streamNotified});
     })()`)));
-    assert.deepEqual(result,{body:'worker',cookie:null,cached:'saved',fallback:'network',pass:'network',echo:'posted',empty:204,error:'TypeError',redirected:{body:'worker',redirected:true},manualRedirect:{status:0,ok:false,type:'opaqueredirect',body:null},inspect:{cookie:null,destination:'',referrer:origin+'/page',client:true},aborted:'AbortError',notified:true,streamError:'AbortError',streamNotified:true});
+    assert.deepEqual(result,{body:'worker',cookie:null,cached:'saved',fallback:'network',pass:'network',echo:'posted',absentBody:{absent:true,used:false},emptyBody:{absent:false,used:false},empty:204,error:'TypeError',redirected:{body:'worker',redirected:true},manualRedirect:{status:0,ok:false,type:'opaqueredirect',body:null},inspect:{cookie:null,destination:'',referrer:origin+'/page',client:true},aborted:'AbortError',notified:true,streamError:'AbortError',streamNotified:true});
     const resource=await fixture.evaluate(async origin=>{
       const response=await sandstone.network.fetch(origin+'/inspect',{mode:'cors',destination:'image'}, {url:main_frame.url.href,frame_id:main_frame.id,service_worker_client:main_frame.document_context});
       return response.json();
