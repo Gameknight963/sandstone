@@ -39,7 +39,7 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
     const shift=node=>{node.start-=prefix.length;node.end-=prefix.length;if(node.range)node.range=[node.start,node.end];children(node,shift);};
     body.forEach(shift);ast={type:'Program',start:0,end:source.length,body};
   }else ast=parse(source, {ranges: true, webcompat: true, module, next: true, onComment});
-  const scopes = new WeakMap();
+  let scopes = new WeakMap();
   const bindings = new WeakSet();
   const bindingScopes=new WeakMap(),withScopes=new WeakMap(),namedEvalDeclarations=new WeakSet();
   const names = new Set(globals.filter(name=>!evalContext?.locals?.includes(name)));
@@ -164,13 +164,17 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
     }
     for(let id=1;id<nodes.length;id++){
       const node=nodes[id],at=id*4;
-      scopes.set(node,environments[info[at]]);
       if(info[at+1]){bindings.add(node);bindingScopes.set(node,environments[info[at+1]]);}
       if(info[at+2])functionScopes.set(node,environments[info[at+2]]);
       if(info[at+3])withScopes.set(node,environments[info[at+3]]);
       if(node.type==='Identifier')identifiers.add(node.name);
       if(node.type==='PrivateIdentifier')privateNames.add(node.name);
     }
+    // The C++ node table already records every scope. Reuse that index instead
+    // of allocating a second WeakMap entry for every AST node in large bundles.
+    // Synthetic lookup nodes introduced by the visitor still use the JS map.
+    const synthetic=scopes;
+    scopes={get(node){const id=nativeScopes.index(node);return id===undefined?synthetic.get(node):environments[info[id*4]];},set(node,scope){synthetic.set(node,scope);}};
     for(let i=0;i<bound.length;i+=3){
       const scope=environments[bound[i]],name=nodes[bound[i+1]].name;
       scope.names.add(name);if(bound[i+2])scope.lexical.add(name);

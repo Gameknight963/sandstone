@@ -233,9 +233,12 @@ test('Native AST indexing preserves exact child keys/order and conservative eval
     {source:await readFile(new URL('../node_modules/axios/dist/axios.min.js',import.meta.url),'utf8')}
   ];
   for(const {source,module=false}of sources){
-    const ast=parse(source,{module,ranges:true,next:true,webcompat:true}),tree=core.scopes(ast,new Set(globals),module,false,source,true);
+    const ast=parse(source,{module,ranges:true,next:true,webcompat:true});
+    Object.setPrototypeOf(ast,{inheritedChild:{type:'Identifier',name:'eval',start:0,end:0}});
+    const tree=core.scopes(ast,new Set(globals),module,false,source,true);
     const prepared=[],calls=[],workers=[];
     for(const node of tree.nodes.slice(1)){
+      assert.equal(tree.nodes[tree.index(node)],node);
       const expected=[];
       for(const [key,value]of Object.entries(node)){
         if(key==='parent'||key==='path')continue;
@@ -258,6 +261,8 @@ test('Native AST indexing preserves exact child keys/order and conservative eval
     core.prepare('.x{background:url(icon)}'.repeat(10000),'indexed-');
     const after=[];tree.children(ast,(child,key)=>after.push([child,key]));
     assert.deepEqual(after,first);
+    assert.equal(tree.nodes[tree.index(ast)],ast);
+    assert.equal(tree.index({type:'Identifier',name:'eval'}),undefined);
   }
 });
 
