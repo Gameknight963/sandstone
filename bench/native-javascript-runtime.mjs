@@ -12,7 +12,7 @@ import {summarize} from './native-javascript-summary.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),out=resolve(root,'.temp/native-javascript-runtime');
 await mkdir(out,{recursive:true});
-const previousRevision=process.env.NATIVE_JS_BENCH_PREVIOUS||'0a551d2',currentRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+const previousRevision=process.env.NATIVE_JS_BENCH_PREVIOUS||'350f517',currentRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 const previousFiles=['src/frame/rewrite/javascript.mjs','src/frame/rewrite/source_edits.mjs','src/frame/rewrite/worker_loaders.mjs','src/native/css.mjs','src/native/css_bridge.mjs','src/native/scope_bridge.mjs'];
 const replacements=new Map(),snapshots={};
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -33,7 +33,7 @@ for(const name of ['js','previous','current']){
   const entry=`export {rewrite_source} from ${JSON.stringify(resolve(root,'src/frame/rewrite/javascript.mjs'))};
 export {create_function_sources,function_source_entries} from ${JSON.stringify(resolve(root,'src/frame/rewrite/function_sources.mjs'))};
 export {parse} from ${JSON.stringify(resolve(root,'src/frame/javascript_parser.mjs'))};
-export {initialize_native_css,native_css_status} from ${JSON.stringify(resolve(root,'src/native/css.mjs'))};
+export {initialize_native_css,native_css_status,native_javascript_script} from ${JSON.stringify(resolve(root,'src/native/css.mjs'))};
 ${name==='previous'?'':`export {render_source_edits} from ${JSON.stringify(resolve(root,'src/frame/rewrite/source_edits.mjs'))};`}`;
   const path=resolve(out,name+'.mjs');await writeFile(path,entry);
   await new Promise((yes,no)=>{
@@ -78,14 +78,18 @@ for(let inputIndex=0;inputIndex<inputs.length;inputIndex++){
   const ast=apis.js.parse(input.source,{module:!!input.module,ranges:true,webcompat:true,next:true});
   const entries=apis.js.function_source_entries(ast,input.source);
   const edits=entries.map(({offset},index)=>[offset,offset,'/*sandstone-source:benchmark_1_'+index+'*/']);
-  for(const operation of ['rewrite','marker-assembly']){
+  for(const operation of ['rewrite','marker-assembly','source-upload']){
     if(operation==='marker-assembly'&&!edits.length)continue;
-    const names=operation==='rewrite'?['js','previous','current']:['js','current'];
-    const functions=names.map(name=>operation==='rewrite'?()=>apis[name].rewrite_source(input.source,globals,{...options,functionSources:apis[name].create_function_sources(new Map(),()=> 'benchmark')}):()=>apis[name].render_source_edits(input.source,edits));
+    if(operation==='source-upload'&&input.kind!=='library'&&input.id!=='large-eval')continue;
+    const names=operation==='rewrite'?['js','previous','current']:operation==='source-upload'?['previous','current']:['js','current'];
+    const functions=names.map(name=>operation==='rewrite'?()=>apis[name].rewrite_source(input.source,globals,{...options,functionSources:apis[name].create_function_sources(new Map(),()=> 'benchmark')}):operation==='source-upload'?()=>{
+      const script=apis[name].native_javascript_script(input.source);if(!script)throw new Error('Source upload fell back');script.close();return input.source;
+    }:()=>apis[name].render_source_edits(input.source,edits));
     const expected=functions[0]();
     let bufferProbe,previousBufferProbe;
     for(let i=0;i<functions.length;i++){
       const before=names[i]!=='js'?apis[names[i]].native_css_status().javascript_buffers:null;
+      const textBefore=names[i]==='current'?apis.current.native_css_status().text_uploads:null;
       if(functions[i]()!==expected)throw new Error('Output parity failed: '+input.id+' '+operation);
       if(before){
         const after=apis[names[i]].native_css_status().javascript_buffers;
@@ -93,6 +97,11 @@ for(let inputIndex=0;inputIndex<inputs.length;inputIndex++){
         if(after.active!==0||probe.sourceUnits!==input.source.length||probe.opened!==1||probe.closed!==1)throw new Error('Source upload/lifetime regression: '+input.id+' '+operation+' '+names[i]);
         if(names[i]==='current'){
           bufferProbe=probe;
+          if(textBefore){
+            const textAfter=apis.current.native_css_status().text_uploads,ascii=input.source.length>=textBefore.minimum_units&&!/[^\x00-\x7f]/.test(input.source);
+            probe.asciiUploads=textAfter.ascii-textBefore.ascii;probe.utf16Uploads=textAfter.utf16-textBefore.utf16;
+            if(probe.asciiUploads!==+ascii||probe.utf16Uploads!==+!ascii)throw new Error('Unexpected text-upload backend '+input.id+' '+operation);
+          }
           if(operation==='rewrite'&&input.id.endsWith('eval')&&!(probe.generatedEvals>0))throw new Error('Native eval generation skipped');
         }else previousBufferProbe=probe;
       }
@@ -113,7 +122,7 @@ for(let inputIndex=0;inputIndex<inputs.length;inputIndex++){
     const timing=Object.fromEntries(names.map((name,index)=>[name,{medianMs:median(samples[index]),samplesMs:samples[index],iterationsPerSample:counts[index]}]));
     results.push({id:input.id,kind:input.kind,operation,units:input.source.length,sourceEntries:entries.length,edits:operation==='marker-assembly'?edits.length:undefined,outputBytes,bufferProbe,previousBufferProbe,timing});
     const previous=timing.previous||timing.js;
-    console.log(input.id+' '+operation+': '+(previous.medianMs/timing.current.medianMs).toFixed(2)+'x versus '+(timing.previous?'previous':'JS')+'; JS '+(timing.js.medianMs/timing.current.medianMs).toFixed(2)+'x');
+    console.log(input.id+' '+operation+': '+(previous.medianMs/timing.current.medianMs).toFixed(2)+'x versus '+(timing.previous?'previous':'JS')+(timing.js?'; JS '+(timing.js.medianMs/timing.current.medianMs).toFixed(2)+'x':''));
     if(!apis.current.native_css_status().ready||!apis.previous.native_css_status().ready)throw new Error('A native backend silently fell back');
   }
 }

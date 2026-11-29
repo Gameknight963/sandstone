@@ -49,7 +49,7 @@ test('C++ ASCII widening preserves every byte and rejects non-ASCII or oversized
 test('Source uploads retain the UTF-16 path when TextEncoder is unavailable',async()=>{
   const original=globalThis.TextEncoder;let core;
   try{globalThis.TextEncoder=undefined;core=await create_css_bridge(bytes);}finally{globalThis.TextEncoder=original;}
-  const source='x'.repeat(8192),script=core.openJavascript(source);
+  const source='x'.repeat(131072),script=core.openJavascript(source);
   assert.equal(script.append([[source.length,source.length,';']]),true);
   assert.equal(script.render().value,source+';');script.close();
   assert.equal(core.text_stats().ascii,0);assert.equal(core.text_stats().utf16,1);

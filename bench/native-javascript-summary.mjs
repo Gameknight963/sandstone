@@ -9,9 +9,9 @@ export function summarize(report){
     const rows=browser.trials[0].results.map(row=>{
       const runs=browser.trials.map(trial=>trial.results.find(value=>value.id===row.id&&value.operation===row.operation));
       const medianMs=Object.fromEntries(Object.keys(row.timing).map(variant=>[variant,median(runs.map(run=>run.timing[variant].medianMs))]));
-      const perTrialSpeedup=runs.map(run=>({js:run.timing.js.medianMs/run.timing.current.medianMs,previous:run.timing.previous?run.timing.previous.medianMs/run.timing.current.medianMs:undefined}));
+      const perTrialSpeedup=runs.map(run=>({js:run.timing.js?run.timing.js.medianMs/run.timing.current.medianMs:undefined,previous:run.timing.previous?run.timing.previous.medianMs/run.timing.current.medianMs:undefined}));
       return {id:row.id,kind:row.kind,operation:row.operation,medianMs,
-        jsToCurrent:geometricMean(perTrialSpeedup.map(run=>run.js)),
+        jsToCurrent:medianMs.js===undefined?undefined:geometricMean(perTrialSpeedup.map(run=>run.js)),
         previousToCurrent:medianMs.previous===undefined?undefined:geometricMean(perTrialSpeedup.map(run=>run.previous)),
         perTrialSpeedup};
     });
