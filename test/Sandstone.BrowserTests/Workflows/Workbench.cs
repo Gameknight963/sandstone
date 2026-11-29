@@ -11,9 +11,33 @@ internal sealed partial class SiteWorkflows
     {
         await Wait("!!document.querySelector('.monaco-workbench')"); var input = Surface.Locator(".quick-input-box input");
         Task Choose(string label) => Surface.Locator(".quick-input-list .label-name").Filter(new() { HasTextRegex = new Regex("^" + Regex.Escape(label) + "$") }).ClickAsync();
-        async Task Command(string label) { await Page.Keyboard.PressAsync("Control+Shift+p"); await input.FillAsync(">" + label); await Choose(label); }
+        async Task Command(string label)
+        {
+            if (await input.IsVisibleAsync()) await Page.Keyboard.PressAsync("Escape");
+            await input.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+            var opening = Stopwatch.StartNew();
+            while (!await input.IsVisibleAsync() && opening.ElapsedMilliseconds < 10000)
+            {
+                await Page.Keyboard.PressAsync("Control+Shift+p");
+                try { await input.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 500 }); }
+                catch (PlaywrightException) { }
+            }
+            await input.FillAsync(">" + label); await Choose(label);
+        }
         await Command("File: New Untitled Text File"); await Wait("!!document.querySelector('.monaco-editor[data-uri^=untitled]')");
-        await Command("Change Language Mode"); await input.FillAsync("JSON"); await Choose("JSON");
+        // The picker snapshots registered languages when it opens. A slow
+        // startup can finish registration after that snapshot, so waiting on
+        // the old list alone never observes the newly available language.
+        var languages = Stopwatch.StartNew(); var selected = false;
+        while (languages.ElapsedMilliseconds < 60000)
+        {
+            await Command("Change Language Mode"); await input.FillAsync("JSON");
+            var json = Surface.Locator(".quick-input-list .label-name").Filter(new() { HasTextRegex = new Regex("^JSON$") });
+            try { await json.ClickAsync(new() { Timeout = 750 }); selected = true; break; }
+            catch (PlaywrightException error) when (error.Message.Contains("Timeout")) { }
+            await Page.Keyboard.PressAsync("Escape"); await Task.Delay(250);
+        }
+        if (!selected) throw new TimeoutException("VS Code's JSON language never became available.");
         await Page.Keyboard.PressAsync("Escape"); await Page.Mouse.MoveAsync(0, 0);
         var sample = Json(new { answer = 42, items = new[] { 1, 2, 3 } }); var compact = sample.ToJsonString(); await Page.Keyboard.TypeAsync(compact);
         const string text = "Array.from(document.querySelectorAll('.monaco-editor .view-lines')).at(-1)?.innerText.replace(/\\u00a0/g,' ')||''";
