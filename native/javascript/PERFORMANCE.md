@@ -1,74 +1,85 @@
-# JavaScript rewriting performance
+# Retained-source rewriting performance
 
-Measured 2026-11-29T06:12:51.110Z on AMD Ryzen 9 3900X 12-Core Processor             (win32 10.0.19045).
+Measured 2026-11-29T06:39:53.228Z on AMD Ryzen 9 3900X 12-Core Processor (win32 10.0.19045).
 Firefox 159.0; Chromium 159.0.8154.6.
 
-This compares the previous C++ scope-only pipeline (345d298)
-with the expanded native pipeline (dfc0ed2). A third
-variant runs the current JavaScript fallback without initializing WASM.
-The benchmark does not measure page loading, execution, rendering, or networking.
+The previous pipeline (dfc0ed2) copied the complete source and
+all replacement text for every fragment render. The retained-source pipeline
+(6d6dd26) uploads the source once, shares it with function-source
+discovery, and sends only edit updates between renders. The third variant is the
+current JavaScript fallback with WASM left uninitialized. These measurements
+cover rewriting and output consumption; they exclude page execution, rendering,
+networking, and complete page-load time.
 
-## Complete rewriting of real library bundles
+## Nested eval
 
-The latest port has a geometric-mean speedup over the previous build of
-**1.10x in Firefox** and
-**1.10x in Chromium** across these four bundles.
-Against the current all-JS fallback, the means are
-1.13x and 1.04x respectively.
-These are workload-specific results from three libraries (Dexie appears in two builds).
+The synthetic case contains 24 functions with nested eval calls.
+Times are milliseconds per complete rewrite.
 
-Times are milliseconds per complete rewrite, including UTF-8 output consumption.
+| Browser | Copying pipeline | Retained source | JS fallback | Improvement over copying | Remaining slowdown vs JS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Firefox | 5.12 | 1.67 | 1.30 | 3.05x faster | 1.29x slower |
+| Chromium | 5.36 | 1.33 | 0.86 | 4.03x faster | 1.54x slower |
 
-| Bundle | Firefox previous → current | Speedup | Chromium previous → current | Speedup |
+The reuse probe records **one 1526-unit source upload across 49 renders**,
+with 77817 UTF-16 units of newly added replacement text. It checks one
+session opened and closed, and zero active sessions afterward. The same
+once-per-rewrite checks pass for every measured input and both browsers.
+
+The repeated-transfer regression is substantially reduced, but the native eval
+path still trails the JS fallback. Retention does not remove AST serialization,
+edit-update interop, or decoding changed output fragments. This benchmark does
+not isolate the remaining costs, so it does not assign them individual timings.
+
+## Real library bundles
+
+Across Axios, Dexie minified/debug, and Acorn, the geometric-mean speedups over
+the copying pipeline are 1.00x in Firefox and
+1.02x in Chromium. Against the current JS
+fallback they are 1.11x and 1.07x. Treat small
+differences as workload-specific point measurements, not universal gains.
+
+| Bundle | Firefox copying → retained (ms) | Speedup | Chromium copying → retained (ms) | Speedup |
 | --- | ---: | ---: | ---: | ---: |
-| axios-min | 85.5 → 76.0 | 1.13x | 73.9 → 67.1 | 1.10x |
-| dexie-min | 121.0 → 113.5 | 1.07x | 95.4 → 89.9 | 1.06x |
-| dexie-debug | 131.0 → 124.5 | 1.05x | 112.5 → 101.2 | 1.11x |
-| acorn-module | 99.5 → 86.5 | 1.15x | 85.8 → 75.6 | 1.14x |
+| axios-min | 80.00 → 81.50 | 0.98x | 67.90 → 66.25 | 1.03x |
+| dexie-min | 110.50 → 109.00 | 1.01x | 91.35 → 90.25 | 1.01x |
+| dexie-debug | 119.50 → 123.00 | 0.97x | 101.35 → 101.30 | 1.00x |
+| acorn-module | 93.50 → 90.00 | 1.04x | 74.80 → 71.45 | 1.05x |
 
-## Regressions and limits
+Isolated one-shot marker assembly remains 2.8–6.0x slower than JS.
+That measurement opens a new session per complete assembly and does not reuse
+it across fragments. It is separate from the retained pipeline's repeated-render
+measurement. All synthetic workloads and per-launch results are kept in the JSON.
 
-- **Firefox nested eval:** 1.33 → 4.94 ms, **3.72x slower** than the previous build.
-- **Chromium nested eval:** 0.98 → 5.41 ms, **5.54x slower** than the previous build.
+## Reproduction and method
 
-Isolated function-marker edit assembly is **2.7–5.8x slower**
-through the native bridge than through JS. Complete rewriting can still improve
-even though this stage regresses. The benchmark does not isolate function-range
-discovery from scope construction, so it does not assign a speedup to either
-individually. Repeated full-source/edit transfers for nested range renders are a
-likely cause of the eval regression; that attribution is an inference from the
-bridge code, not a profiler measurement.
+Run `npm run bench:native-js` with locked dependencies, Playwright Firefox and
+Chromium, and Git revision `dfc0ed2` available locally. Optional variables:
 
-Small-handler results and all other synthetic workloads are retained in the JSON.
-Do not interpret the library average as a universal speedup or average site-load gain.
+- `NATIVE_JS_BENCH_TRIALS`: independent launches per browser (default 2).
+- `NATIVE_JS_BENCH_PREVIOUS`: historical pipeline to compare (default `dfc0ed2`).
 
-## Method and reproduction
+Temporary bundles and fresh results go to `.temp/native-javascript-runtime/`.
+The benchmark does not overwrite this archive.
 
-Run `npm run bench:native-js` with the locked npm dependencies and Playwright
-Firefox/Chromium installed. The benchmark needs Git revision `345d298` available
-locally. Override the default two independent launches per browser with
-`NATIVE_JS_BENCH_TRIALS`. Generated harnesses and fresh results live under
-`.temp/native-javascript-runtime/`.
-
-- Production-minified, independent webpack bundles for the three variants.
-- Historical versions of the four changed JS modules and the previous WASM are
-  extracted from Git; unchanged dependencies use the current locked checkout.
-- Four real bundles plus small-handler, dense-global, local-binding, and nested-eval cases.
-- Complete output equality is checked before timing. Browser-side input SHA-256
-  values are computed before timing and validated when collecting each result.
-- Actual native dispatch and continued readiness are checked to reject silent fallback.
-- Actual parsing, scope construction, source registries, rewriting, interop, and
-  UTF-8 output consumption run inside complete-rewrite timings.
-- The marker-assembly measurement precomputes real function-source insertion
-  edits outside timing, then times assembly and output consumption only.
+- Independent production-minified bundles for current JS, historical native,
+  and retained-source native pipelines. The five changed historical JS modules
+  and WASM binary come from Git; unchanged dependencies use the locked checkout.
+- Four real library bundles and four synthetic workloads.
+- Complete output equality before timing. Browser-side input SHA-256 values are
+  calculated before timing and validated during result collection.
+- Source-upload and session-lifetime probes outside timed batches. Native
+  readiness and dispatch checks reject silent fallback.
+- Complete timings include parsing, scopes, function-source registration, edit
+  generation, interop, rendering, and UTF-8 output consumption. The separate
+  marker-assembly measurement precomputes edits outside timing.
 - Three warmups, calibrated ~40 ms batches, seven rotated samples per variant
-  and input, two independent browser launches per engine.
-- Summaries use the geometric mean of speed ratios from each launch's medians.
-  This keeps variants paired within a launch rather than pooling samples across
-  launches with different runtime conditions. Time columns summarize trial medians.
-- Full samples, iteration counts, initialization times, source/binary/bundle
-  hashes, lockfile hash, versions, and dispatch counters are in `PERFORMANCE.json`.
+  and workload, two independent launches per browser.
+- Speed ratios are geometric means of within-launch median ratios. Time columns
+  are medians of launch medians; small rounding/aggregation differences are expected.
+- Raw samples, iterations, hashes, versions, initialization times, dispatch and
+  transfer counters, and summary data are retained in `PERFORMANCE.json`.
 
-The archived JSON records this run. Re-running writes fresh temporary results
-without overwriting the archive. The older CSS benchmarks describe a separate
-workload and remain unchanged.
+The earlier pre-retention measurements are preserved in commit `c083833`.
+Their scope-only comparison is a different experiment and should not be mixed
+with this run when calculating gains.
