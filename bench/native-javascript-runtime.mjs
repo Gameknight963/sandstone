@@ -12,15 +12,17 @@ import {summarize} from './native-javascript-summary.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),out=resolve(root,'.temp/native-javascript-runtime');
 await mkdir(out,{recursive:true});
-const previousRevision='345d298',currentRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
-const previousFiles=['src/frame/rewrite/javascript.mjs','src/native/css.mjs','src/native/css_bridge.mjs','src/native/scope_bridge.mjs'];
+const previousRevision=process.env.NATIVE_JS_BENCH_PREVIOUS||'dfc0ed2',currentRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+const previousFiles=['src/frame/rewrite/javascript.mjs','src/frame/rewrite/source_edits.mjs','src/native/css.mjs','src/native/css_bridge.mjs','src/native/scope_bridge.mjs'];
 const replacements=new Map(),snapshots={};
 const hash=value=>createHash('sha256').update(value).digest('hex');
 for(const [index,name]of previousFiles.entries()){
   const original=resolve(root,name),target=resolve(out,'previous-'+index+'.mjs');
-  const bytes=execFileSync('git',['show',previousRevision+':'+name],{cwd:root,maxBuffer:16*1024*1024});
+  let bytes;
+  try{bytes=execFileSync('git',['show',previousRevision+':'+name],{cwd:root,maxBuffer:16*1024*1024,stdio:['ignore','pipe','pipe']});}
+  catch(error){if(name==='src/frame/rewrite/source_edits.mjs'&&previousRevision==='345d298')continue;throw error;}
   snapshots[name]=hash(bytes);
-  // Keep unchanged dependencies in the working checkout; redirect the four
+  // Keep unchanged dependencies in the working checkout; redirect the changed
   // historical modules above through webpack's normal resolution hook.
   const source=bytes.toString().replace(/from (["'])(\.\.?\/[^"']+)\1/g,(_,quote,path)=>'from '+JSON.stringify(resolve(dirname(original),path)));
   await writeFile(target,source);replacements.set(original,target);
@@ -78,7 +80,16 @@ for(let inputIndex=0;inputIndex<inputs.length;inputIndex++){
     const names=operation==='rewrite'?['js','previous','current']:['js','current'];
     const functions=names.map(name=>operation==='rewrite'?()=>apis[name].rewrite_source(input.source,globals,{...options,functionSources:apis[name].create_function_sources(new Map(),()=> 'benchmark')}):()=>apis[name].render_source_edits(input.source,edits));
     const expected=functions[0]();
-    for(const run of functions)if(run()!==expected)throw new Error('Output parity failed: '+input.id+' '+operation);
+    let bufferProbe;
+    for(let i=0;i<functions.length;i++){
+      const before=names[i]==='current'?apis.current.native_css_status().javascript_buffers:null;
+      if(functions[i]()!==expected)throw new Error('Output parity failed: '+input.id+' '+operation);
+      if(before){
+        const after=apis.current.native_css_status().javascript_buffers;
+        bufferProbe={sourceUnits:after.source_units-before.source_units,replacementUnits:after.replacement_units-before.replacement_units,renders:after.renders-before.renders,opened:after.opened-before.opened,closed:after.closed-before.closed};
+        if(after.active!==0||bufferProbe.sourceUnits!==input.source.length||bufferProbe.opened!==1||bufferProbe.closed!==1)throw new Error('Source upload/lifetime regression: '+input.id+' '+operation);
+      }
+    }
     const outputBytes=encoder.encode(expected).length;
     const batch=(run,count)=>{const start=performance.now();for(let i=0;i<count;i++){const value=run();sink=(sink+encoder.encode(value).length)|0;}return performance.now()-start;};
     const counts=[],samples=functions.map(()=>[]);
@@ -93,7 +104,7 @@ for(let inputIndex=0;inputIndex<inputs.length;inputIndex++){
       samples[variant].push(batch(functions[variant],counts[variant])/counts[variant]);
     }
     const timing=Object.fromEntries(names.map((name,index)=>[name,{medianMs:median(samples[index]),samplesMs:samples[index],iterationsPerSample:counts[index]}]));
-    results.push({id:input.id,kind:input.kind,operation,units:input.source.length,sourceEntries:entries.length,edits:operation==='marker-assembly'?edits.length:undefined,outputBytes,timing});
+    results.push({id:input.id,kind:input.kind,operation,units:input.source.length,sourceEntries:entries.length,edits:operation==='marker-assembly'?edits.length:undefined,outputBytes,bufferProbe,timing});
     const previous=timing.previous||timing.js;
     console.log(input.id+' '+operation+': '+(previous.medianMs/timing.current.medianMs).toFixed(2)+'x versus '+(timing.previous?'previous':'JS')+'; JS '+(timing.js.medianMs/timing.current.medianMs).toFixed(2)+'x');
     if(!apis.current.native_css_status().ready||!apis.previous.native_css_status().ready)throw new Error('A native backend silently fell back');

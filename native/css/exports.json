@@ -11,5 +11,9 @@
   "_apply_srcset_urls",
   "_reserve_scope_nodes",
   "_build_scopes",
-  "_render_javascript"
+  "_open_javascript",
+  "_reserve_javascript_update",
+  "_update_javascript",
+  "_render_javascript_plan",
+  "_close_javascript"
 ]

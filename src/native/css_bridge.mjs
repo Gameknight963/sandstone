@@ -40,23 +40,61 @@ export async function create_css_bridge(bytes) {
   function write_markers(source,markers){
     const strings=[];for(const [key,value]of markers)strings.push(key,value);write(source,strings);
   }
+  const javascript={opened:0,closed:0,active:0,source_units:0,replacement_units:0,renders:0};
+  const valid_edits=(length,edits)=>edits.every(([from,to,value,priority])=>Number.isInteger(from)&&Number.isInteger(to)&&from>=0&&to>=from&&to<=length&&typeof value==='string'&&Number.isFinite(priority||0));
+  function openJavascript(source){
+    if(typeof source!=='string')return null;
+    const result=wasm.open_javascript(source.length),header=new Uint32Array(wasm.memory.buffer,result,2);
+    const handle=header[0],pointer=header[1],units=new Uint16Array(wasm.memory.buffer,pointer,source.length);
+    for(let i=0;i<source.length;i++)units[i]=source.charCodeAt(i);
+    javascript.opened++;javascript.active++;javascript.source_units+=source.length;
+    let closed=false;
+    function update(edits,replace=false,start=0,end=0){
+      if(closed||!valid_edits(source.length,edits))return false;
+      if(replace&&(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>source.length))return false;
+      const size=edits.reduce((sum,edit)=>sum+edit[2].length,0);
+      const result=wasm.reserve_javascript_update(handle,edits.length,size);
+      if(!result)return false;
+      const header=new Uint32Array(wasm.memory.buffer,result,2),pointer=header[0],metadata=header[1];
+      const units=new Uint16Array(wasm.memory.buffer,pointer,size),view=new DataView(wasm.memory.buffer);
+      let offset=0;
+      for(let i=0;i<edits.length;i++){
+        const [from,to,value,priority]=edits[i],at=metadata+i*24;
+        view.setUint32(at,from,true);view.setUint32(at+4,to,true);
+        view.setUint32(at+8,offset,true);view.setUint32(at+12,value.length,true);view.setFloat64(at+16,priority||0,true);
+        for(let j=0;j<value.length;j++)units[offset++]=value.charCodeAt(j);
+      }
+      if(!wasm.update_javascript(handle,edits.length,+replace,start,end))return false;
+      javascript.replacement_units+=size;return true;
+    }
+    return {pointer,
+      append:edits=>update(edits),
+      replace:(start,end,edit)=>update([edit],true,start,end),
+      render(start=0,end=source.length){
+        if(closed||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>source.length)return null;
+        const result=wasm.render_javascript_plan(handle,start,end);if(!result)return null;
+        const header=new Uint32Array(wasm.memory.buffer,result,3);
+        javascript.renders++;return {value:header[0]?source.slice(header[1],header[2]):text(header[1],header[2])};
+      },
+      close(){if(!closed){wasm.close_javascript(handle);closed=true;javascript.closed++;javascript.active--;}}
+    };
+  }
+  const readScopes=scope_bridge(wasm);
   return {
-    scopes:scope_bridge(wasm),
+    javascript_stats:()=>({...javascript}),
+    openJavascript,
+    scopes(ast,targets,module,strict,source,sources,retain=false){
+      const script=retain&&sources?openJavascript(source):null;
+      const result=readScopes(ast,targets,module,strict,source,sources,script?.pointer);
+      if(script)result.script=script;return result;
+    },
     renderJavascript(source,edits,start,end){
       // Internal edits normally satisfy this contract. Preserve the JS path for
       // custom callers supplying coercible replacements or unusual priorities.
       if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>source.length)return null;
-      for(const [from,to,value,priority]of edits)if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>source.length||typeof value!=='string'||!Number.isFinite(priority||0))return null;
-      write(source,edits.map(edit=>edit[2]));
-      const metadata=wasm.reserve_edits(edits.length),view=new DataView(wasm.memory.buffer);
-      for(let i=0;i<edits.length;i++){
-        view.setUint32(metadata+i*24,edits[i][0],true);view.setUint32(metadata+i*24+4,edits[i][1],true);
-        view.setFloat64(metadata+i*24+16,edits[i][3]||0,true);
-      }
-      const pointer=wasm.render_javascript(source.length,edits.length,start,end);
-      if(!pointer)return null;
-      const header=new Uint32Array(wasm.memory.buffer,pointer,10);
-      return {value:text(header[6],header[7])};
+      if(!valid_edits(source.length,edits))return null;
+      const script=openJavascript(source);if(!script)return null;
+      try{return script.append(edits)?script.render(start,end):null;}finally{script.close();}
     },
     memory_bytes:()=>wasm.memory.buffer.byteLength,
     callback_error:()=>callback_error,

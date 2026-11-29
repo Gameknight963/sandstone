@@ -9,7 +9,7 @@ import {directEvalCases} from './direct-eval-cases.mjs';
 import {create_function_sources,function_source_entries} from '../src/frame/rewrite/function_sources.mjs';
 import {parse} from '../src/frame/javascript_parser.mjs';
 import {create_css_bridge} from '../src/native/css_bridge.mjs';
-import {render_source_edits} from '../src/frame/rewrite/source_edits.mjs';
+import {render_source_edits,create_source_renderer} from '../src/frame/rewrite/source_edits.mjs';
 
 const globals=['fetch','location','window','globalThis','eval','Promise','importScripts','Object'];
 const cases=[
@@ -65,9 +65,16 @@ test('C++ rewriting preserves scopes, function identity ranges and full/nested s
   const initialMemory=native_css_status().memory_bytes;
   for(const {entry,options,expected}of comparisons){
     const before=native_css_status().calls.scopes;
+    const buffers=native_css_status().javascript_buffers;
     assert.deepEqual(outcome(entry.source,options),expected,entry.name+' directEval='+options.directEval);
     assert.equal(native_css_status().ready,true,native_css_status().failure);
     if(!expected.error)assert.ok(native_css_status().calls.scopes>before,'Native pass was skipped: '+entry.name);
+    const after=native_css_status().javascript_buffers;
+    assert.equal(after.active,0,'Rewrite leaked its source buffer: '+entry.name);
+    if(!expected.error&&options.authoredSources){
+      assert.equal(after.source_units-buffers.source_units,entry.source.length,'Source was not uploaded exactly once: '+entry.name);
+      assert.equal(after.opened-buffers.opened,1,'Scope and renderer must share one source: '+entry.name);
+    }
   }
   assert.ok(native_css_status().memory_bytes>initialMemory,'Large scripts must exercise native memory growth');
   const {entry,options,expected}=comparisons[0],before=native_css_status().calls.scopes;
@@ -82,6 +89,88 @@ test('C++ rewriting preserves scopes, function identity ranges and full/nested s
   assert.deepEqual(outcome(entry.source,options),expected);
   assert.ok(native_css_status().calls.scopes>before,'Native scope construction must resume after the CSS callback');
   assert.ok(native_css_status().calls.sourceEntries>0);assert.ok(native_css_status().calls.javascript>0);
+});
+
+test('Retained edit sessions transfer only updates and survive interleaved work and memory growth',async()=>{
+  const core=await create_css_bridge(await readFile(new URL('../vendor/native/css.wasm',import.meta.url)));
+  const source='\ufeffa\ud800bcdefghijklmnopqrstuvwxyz\udfff',script=core.openJavascript(source),edits=[[0,0,'first'],[4,8,'changed'],[source.length,source.length,'last']];
+  let uploaded=edits.reduce((sum,edit)=>sum+edit[2].length,0);
+  assert.equal(script.append(edits),true);
+  const expected=(start=0,end=source.length)=>{
+    let output='',offset=start;
+    for(const [from,to,text]of edits.filter(([from,to])=>from>=start&&to<=end).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||(a[3]||0)-(b[3]||0))){
+      if(from<offset)continue;output+=source.slice(offset,from)+text;offset=to;
+    }
+    return output+source.slice(offset,end);
+  };
+  for(let index=0;index<50;index++){
+    assert.equal(script.render(0,source.length).value,expected());
+    assert.equal(script.render(2,12).value,expected(2,12));
+    const edit=[9,9,'insert'+index,index%3-1];edits.push(edit);uploaded+=edit[2].length;
+    assert.equal(script.append([edit]),true);
+    if(index%4===0){
+      const start=4,end=12,text='replacement'+index;
+      for(let i=edits.length-1;i>=0;i--)if(edits[i][0]>=start&&edits[i][1]<=end&&edits[i][0]<end&&!(edits[i][0]===start&&edits[i][1]===start))edits.splice(i,1);
+      edits.push([start,end,text]);uploaded+=text.length;
+      assert.equal(script.replace(start,end,[start,end,text]),true);
+    }
+    if(index===20){
+      // A second plan and CSS may grow/reuse WASM storage while the first
+      // plan's source and prior edits remain owned and addressable.
+      const other=core.openJavascript('x'.repeat(2_000_000));
+      assert.equal(other.append([[0,1,'y'.repeat(3_000_000)]]),true);
+      assert.ok(other.render().value.startsWith('y'.repeat(10)));other.close();
+      core.prepare('@import "x.css" supports(display:grid);'+'.x{background:url(icon)}'.repeat(1000),'held-',()=>true);
+      assert.equal(script.render().value,expected());
+    }
+  }
+  assert.equal(script.replace(0,1,[0,source.length+1,'invalid']),false);
+  assert.equal(script.render().value,expected());
+  const stats=core.javascript_stats();
+  assert.equal(stats.source_units,source.length+2_000_000);
+  assert.equal(stats.replacement_units,uploaded+3_000_000);
+  assert.equal(stats.active,1);script.close();script.close();
+  assert.equal(script.render(),null);assert.equal(script.append([]),false);
+  assert.equal(core.javascript_stats().active,0);assert.equal(core.javascript_stats().opened,core.javascript_stats().closed);
+});
+
+test('Retained rewrite buffers close on early exceptions and unsupported update fallback',()=>{
+  const before=native_css_status().javascript_buffers,error=new Error('registration failed');
+  assert.throws(()=>rewrite_source('function example(){return location}',globals,{functionSources:{register(){throw error}}}),value=>value===error);
+  const after=native_css_status().javascript_buffers;
+  assert.equal(after.active,0);assert.equal(after.opened,before.opened+1);assert.equal(after.closed,before.closed+1);
+  const edits=[[0,1,'A']],renderer=create_source_renderer('abc',edits);
+  assert.equal(renderer.render(),'Abc');
+  let coerced=0;renderer.push([1,2,{toString(){coerced++;return 'B'}}]);
+  assert.equal(native_css_status().javascript_buffers.active,0);
+  assert.equal(renderer.render(),'ABc');assert.equal(coerced,1);
+  renderer.close();renderer.close();assert.throws(()=>renderer.render(),/closed/);
+});
+
+test('A resolver can rewrite another script while the outer source remains retained',()=>{
+  const source='import {value} from "dependency";export const read=()=>location.href+value;',inner='(function nested(){return location.href})';
+  const registry=()=>create_function_sources(new Map(),()=> 'nested_test');
+  const before=native_css_status().javascript_buffers;
+  const result=rewrite_source(source,globals,{module:true,functionSources:registry(),resolve(){
+    assert.equal(native_css_status().javascript_buffers.active,1);
+    assert.ok(rewrite_source(inner,globals,{functionSources:registry()}).includes('__ctx__.location'));
+    assert.equal(native_css_status().javascript_buffers.active,1);
+    return 'blob:nested';
+  }});
+  assert.ok(result.includes('"blob:nested"'));
+  const after=native_css_status().javascript_buffers;
+  assert.equal(after.source_units-before.source_units,source.length+inner.length);
+  assert.equal(after.opened-before.opened,2);assert.equal(after.active,0);
+});
+
+test('Closing a retained renderer from a native callback defers disposal until the call returns',()=>{
+  const renderer=create_source_renderer('abc',[[0,1,'A']]);assert.equal(renderer.render(),'Abc');
+  assert.equal(native_css_status().javascript_buffers.active,1);
+  native_prepare_css('@import "x.css" supports(display:grid);'+'/*padding*/'.repeat(500),'close-',()=>{
+    renderer.close();renderer.close();
+    assert.equal(native_css_status().javascript_buffers.active,1);return true;
+  });
+  assert.equal(native_css_status().javascript_buffers.active,0);
 });
 
 test('C++ edit assembly preserves stable priorities, overlapping ranges, UTF-16 and caller-owned edits',async()=>{

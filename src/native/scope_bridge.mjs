@@ -4,7 +4,7 @@ const types=['','Identifier','PrivateIdentifier','FunctionDeclaration','Function
 const keys=['','id','body','params','object','discriminant','cases','param','declarations','specifiers','local','left','argument','elements','properties','value'];
 const typeIds=new Map(types.map((value,id)=>[value,id])),keyIds=new Map(keys.map((value,id)=>[value,id]));
 
-export function scope_bridge(wasm){return (ast,targets,module,strict,source='',sources=false)=>{
+export function scope_bridge(wasm){return (ast,targets,module,strict,source='',sources=false,retainedPointer)=>{
   const nodes=[null],rows=[0,0,0,0,0,0,0,0,0],strings=[''],nameIds=new Map();
   function flatten(node,parent,key){
     const id=nodes.length;nodes.push(node);
@@ -29,9 +29,9 @@ export function scope_bridge(wasm){return (ast,targets,module,strict,source='',s
     return id;
   }
   flatten(ast,0,'');
-  const sourcePointer=sources?wasm.reserve_input(source.length):0;
+  const sourcePointer=sources?(retainedPointer??wasm.reserve_input(source.length)):0;
   const pointer=wasm.reserve_scope_nodes(nodes.length);
-  if(sources){const units=new Uint16Array(wasm.memory.buffer,sourcePointer,source.length);for(let i=0;i<source.length;i++)units[i]=source.charCodeAt(i);}
+  if(sources&&retainedPointer===undefined){const units=new Uint16Array(wasm.memory.buffer,sourcePointer,source.length);for(let i=0;i<source.length;i++)units[i]=source.charCodeAt(i);}
   new Uint32Array(wasm.memory.buffer,pointer,rows.length).set(rows);
   const result=wasm.build_scopes(nodes.length,+module,+strict,sourcePointer,sources?source.length:0,+sources);
   const h=new Uint32Array(wasm.memory.buffer,result,13);

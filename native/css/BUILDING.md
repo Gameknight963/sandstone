@@ -35,9 +35,17 @@ renderer handles the final script, nested eval arguments, and Annex B loop
 initializers. Unsupported custom edit values retain JS coercion behavior through
 the fallback. Returned strings and tables are copied before shared scratch memory
 is reused; bridge views are acquired after native calls that can grow memory.
-ABI 2 adds source positions to the AST records and function-source output rows.
-This port also has no measured speedup claim; the existing JS edit-assembly
-prototype measurements remain historical results, not results for this build.
+ABI 2 added source positions to the AST records and function-source output rows.
+ABI 3 adds owned source/edit sessions. Function-source discovery and rendering
+share one source upload; later eval and initializer renders send only edit
+updates. New replacement text goes directly into a retained UTF-16 arena, with
+offsets that survive growth. Unchanged fragments return source spans and use
+JS slicing without decoding an output copy. Sessions close in a `finally` block,
+including registration/resolution exceptions. Nested rewrites and CSS work use
+separate owned buffers. `native_css_status().javascript_buffers` exposes upload
+counts and active-session counts for regression checks.
+Performance results are in `native/javascript/PERFORMANCE.md`; older prototype
+results describe their own historical builds.
 
 The frame initializes the embedded bytes alongside document preparation. There
 is no additional request or file beside `example/bundled.html`, including when

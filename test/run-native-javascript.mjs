@@ -50,6 +50,7 @@ for(const [name,engine]of Object.entries(engines).filter(([name])=>!process.env.
     assert.equal(status.ready,!blocked,status.failure);
     assert.equal(status.calls.scopes>0,!blocked,'Expected actual C++ scope construction, or explicit JS fallback');
     for(const operation of ['sourceEntries','javascript'])assert.equal(status.calls[operation]>0,!blocked,'Expected C++ '+operation+' or explicit JS fallback');
-    console.log(JSON.stringify({browser:name,blocked,calls:status.calls,passed}));
+    if(!blocked){assert.equal(status.javascript_buffers.active,0);assert.equal(status.javascript_buffers.opened,status.javascript_buffers.closed);}
+    console.log(JSON.stringify({browser:name,blocked,calls:status.calls,buffers:status.javascript_buffers,passed}));
   }finally{await browser.close();}
 }
