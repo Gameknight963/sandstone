@@ -59,6 +59,15 @@ Worker-loader matching also reuses this index and parent links retained by the
 bridge, and visits only method/Promise
 constructor candidates; its lexical binding and transport-shape checks stay JS.
 
+AST records are written directly into a growing C++ vector, rather than a
+temporary JS number array followed by a full upload. The bridge resets reused
+records and refreshes its view after allocation or analysis can grow memory.
+Scope lookups reuse the node index and copied native scope IDs; a small JS map
+handles synthetic visitor nodes. This avoids a second per-node WeakMap and
+per-node child-walker closures. The native vector may retain spare capacity.
+See [SCOPE_STORAGE_PERFORMANCE.md](../javascript/SCOPE_STORAGE_PERFORMANCE.md)
+for complete-rewrite comparisons and the large-bundle reproduction command.
+
 ABI 5 generates direct-eval replacements in C++ from retained argument spans.
 Only the runtime expression, callee expression, and serialized metadata cross
 into WASM; nested argument text is rendered and reused inside native memory.
