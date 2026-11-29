@@ -1,91 +1,102 @@
-# Native AST analysis performance
+# Retained eval generation performance
 
-Measured 2026-11-29T07:05:57.372Z on AMD Ryzen 9 3900X 12-Core Processor (win32 10.0.19045).
+Measured 2026-11-29T08:06:45.732Z on AMD Ryzen 9 3900X 12-Core Processor (win32 10.0.19045).
 Firefox 159.0; Chromium 159.0.8154.6.
 
-This compares retained-source rewriting (6d6dd26) with native
-AST indexing and candidate analysis (0a551d2). A third variant runs the
-current JavaScript fallback without initializing WASM. All comparisons include
-parsing, source registries, rewriting, JS/WASM conversion, and UTF-8 consumption
-of the output. They exclude page execution, rendering, networking, and page-load time.
+This compares native AST indexing (0a551d2) with C++ eval replacement
+generation (350f517). A third variant runs the current JS fallback
+without initializing WASM. Timing includes parsing, source registries, rewriting,
+JS/WASM conversion, and UTF-8 consumption of the output. It excludes execution,
+networking, rendering, and page-load time.
 
-## Complete rewriting
+## Eval workloads
 
-Across four real bundles, the geometric-mean speedups over the previous pipeline
-are **1.71x in Firefox** and **1.98x in Chromium**.
-Against the current JS fallback, they are 1.95x and 2.12x.
-These are three libraries, with Dexie represented by minified and debug builds.
+| Workload | Browser | Previous (ms) | Native generation (ms) | JS fallback (ms) | Previous / current |
+| --- | --- | ---: | ---: | ---: | ---: |
+| direct-eval | firefox | 1.33 | 1.17 | 1.36 | 1.14x |
+| direct-eval | chromium | 1.09 | 0.94 | 0.92 | 1.17x |
+| large-eval | firefox | 9.61 | 7.46 | 5.60 | 1.29x |
+| large-eval | chromium | 10.62 | 7.89 | 3.40 | 1.35x |
 
-| Bundle | Firefox previous → indexed (ms) | Speedup | Chromium previous → indexed (ms) | Speedup |
+Both workloads are synthetic. The first has 24 functions with two nested eval
+calls each. The second has 16 wrappers with nested eval and large string-literal
+arguments, resembling the source wrappers used in development bundles. It is
+not a captured webpack bundle. Full rewritten output must match the JS backend
+before any variant is timed.
+
+For large eval arguments, native rewriting is 1.33x slower than the JS fallback
+in Firefox and 2.32x slower than the JS fallback in Chromium. Improving the
+previous native pipeline does not imply it beats JS on every input. This port
+does not eliminate source-upload or AST-serialization costs.
+
+## Other complete rewrites
+
+| Workload | Firefox previous / current | Chromium previous / current |
+| --- | ---: | ---: |
+| axios-min | 0.99x | 1.06x |
+| dexie-min | 1.00x | 1.04x |
+| dexie-debug | 0.97x | 1.02x |
+| acorn-module | 1.01x | 1.03x |
+| small-handler | 1.04x | 1.00x |
+| dense-globals | 1.01x | 1.01x |
+| local-bindings | 0.99x | 1.01x |
+
+A ratio below 1 indicates a slowdown. These ordinary workloads do not exercise
+the new eval generator; their variation is reported rather than counted as an
+eval speedup. Across the four library inputs, geometric means relative to the
+previous pipeline are 0.99x in Firefox and
+1.04x in Chromium. The JS fallback,
+individual launch ratios, and all raw samples are retained in the JSON.
+
+The separate one-shot marker-assembly operation remains slower than JS. This
+change targets retained eval arguments and does not claim a universal C++ gain.
+
+## Data crossing the bridge
+
+C++ renders eval arguments from retained source/edit buffers and assembles the
+replacement directly into owned native storage. Nested rendered arguments no
+longer need to be decoded into JS and uploaded again as replacement text. Only
+runtime/callee expressions and serialized metadata are uploaded for each call.
+The final script still returns to JS once. Ordinary scripts use the simpler
+renderer; unavailable WASM retains the existing JS path.
+
+JS retains lazy recovery recipes for nested and sibling edits. If native work
+fails later, it reconstructs the same output without reading disposed buffers
+or re-running metadata serialization. Sessions close in a finally block.
+
+| Workload | Source uploaded (UTF-16 units) | Previous replacement uploads | Current replacement uploads | Native eval replacements |
 | --- | ---: | ---: | ---: | ---: |
-| axios-min | 79.50 → 45.00 | 1.77x | 70.85 → 35.00 | 2.02x |
-| dexie-min | 105.00 → 57.00 | 1.84x | 92.20 → 41.40 | 2.23x |
-| dexie-debug | 125.00 → 71.50 | 1.75x | 102.40 → 52.80 | 1.94x |
-| acorn-module | 99.50 → 66.50 | 1.50x | 78.15 → 44.00 | 1.78x |
+| direct-eval | 1526 | 77817 | 38711 | 48 |
+| large-eval | 151206 | 952351 | 25461 | 32 |
 
-Every measured complete-rewrite workload improved over the previous build in
-both launches. All synthetic cases and individual samples remain in the JSON.
-
-## Nested eval and remaining limits
-
-| Browser | Previous (ms) | Indexed (ms) | JS fallback (ms) | Improvement over previous | Relative to JS fallback |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Firefox | 1.77 | 1.39 | 1.50 | 1.28x | 1.08x faster |
-| Chromium | 1.49 | 1.12 | 0.92 | 1.34x | 1.21x slower |
-
-Chromium's nested-eval case still trails the JS fallback. The separate one-shot
-marker-assembly measurement also remains 2.6–6.0x slower than JS. This change
-targets AST analysis; it does not replace that renderer or claim a universal
-native speedup. The complete pipeline measurements include its cost.
-
-## What changed
-
-A diagnostic Chromium CPU sample highlighted repeated child-property scanning
-(44.3% of self samples across child-traversal routines in a non-minified diagnostic
-build). The actual timing comparison uses production-minified bundles.
-
-The existing packed C++ AST pass now emits a compact child index and conservative
-candidate lists for eval preparation, direct eval, and worker transports. JS
-retains AST object identity and parent links, follows indexed edges, and applies
-its scope, option, lexical-binding and transport-shape checks to the candidates.
-This removes repeated whole-tree scans and the worker matcher's redundant
-parent-map build. Arbitrary edge names, ordering, and unknown AST types retain
-their traversal behavior; the JS fallback keeps its original walks.
-
-The speedups include fewer scans, allocations, and map constructions. This is
-a measured dataflow/algorithm improvement using C++, not an isolated comparison
-of language execution speed. No extra per-node JS/WASM calls are introduced.
-
-The retained source still uploads once per rewrite. Probes check one source
-upload, one open/close pair, and zero remaining sessions for each measured input.
-The nested-eval probe still performs 49 renders from one 1,526-unit source upload.
+These counts measure bridge traffic, not total allocations or peak memory.
 
 ## Verification and reproduction
 
-- All 1,005 unit tests passed, plus existing execution tests with native code
-  enabled at startup. The new tests compare child keys/order and conservative
-  eval/worker candidate lists with JS, including real loader shapes.
-- Firefox/Chromium native and compilation-blocked browser suites passed, with
-  added callback, Promise, and lexical Promise worker-loader cases.
-- Native/fallback CSS/srcset checks and live JSPaint, Vue, and PDF.js interactions passed.
-- Full output equality, browser-side input hashes, actual native AST-index
-  dispatch, and continued readiness are checked by the benchmark.
+- All 1,008 unit tests passed, plus 989 existing execution tests with native
+  code enabled at startup. Added cases cover UTF-16, spread/no-argument calls,
+  memory growth, disposal, coercion order, and recovery after native failures.
+- Firefox and Chromium native-enabled and compilation-blocked browser suites
+  passed from the standalone file, including eval and worker loading.
+- The CSS/srcset browser matrix and live JSPaint, Vue, and PDF.js checks passed.
+- The benchmark verifies full output equality, browser-side input hashes,
+  native dispatch, one source upload, balanced open/close counts, and continued
+  native readiness.
 
-Run `npm run bench:native-js` with the locked dependencies, Playwright Firefox
-and Chromium installed, and revision `6d6dd26` available in local Git history.
-`NATIVE_JS_BENCH_PREVIOUS` selects a historical baseline;
-`NATIVE_JS_BENCH_TRIALS` sets independent launches per browser (default 2).
-Generated bundles and fresh results go under `.temp/native-javascript-runtime/`
-without overwriting this archive.
+Run `npm run bench:native-js` with locked dependencies, Playwright Firefox and
+Chromium, and revision `0a551d2` in local Git history.
+`NATIVE_JS_BENCH_PREVIOUS` selects a baseline; `NATIVE_JS_BENCH_TRIALS` selects
+independent launches (default 2). Fresh results go under
+`.temp/native-javascript-runtime/` without overwriting this archive.
 
-The comparison extracts the six changed historical JS modules and historical
-WASM from Git, while unchanged dependencies use the locked checkout. There are
-three warmups, calibrated ~40 ms batches, seven rotated samples per input and
-variant, and two independent launches per engine. Speed ratios are geometric
-means of within-launch median ratios; time columns summarize launch medians.
-Raw samples, iterations, source/binary/bundle hashes, versions, initialization
-times, upload probes and dispatch counters are in `PERFORMANCE.json`.
+Historical JS modules and WASM come from Git; unchanged dependencies use the
+locked checkout. The production-minified variants receive 15 warmup calls,
+calibrated ~200 ms batches, seven rotated samples, and two launches per engine.
+This uses longer batches and more warmup than the previous archive to reduce
+noise when measuring a smaller change. Speed ratios are geometric means of
+within-launch median ratios; time columns are medians of launch medians.
+Source, binary and bundle hashes, versions, initialization times, upload probes,
+and dispatch counters are in `PERFORMANCE.json`.
 
-Earlier retention-only results are preserved in commit `5619c38`; the older
-pre-retention experiment is preserved in `c083833`. Those are separate runs
-and should not be mixed with this run when calculating speedups.
+Earlier AST-indexing results remain in commit `2ec6bea`; retention-only results
+remain in `5619c38`. Those are separate runs, not interchangeable baselines.

@@ -19,8 +19,8 @@ patterns, strict mode, classes and static blocks, catch/loop/switch scopes,
 `with`, import bindings, and Annex B function declarations. Meriyah/Acorn still
 parse source; JS serializes ESTree edges and hydrates the returned scope graph.
 Scope construction uses C++ whenever the instance is ready, including short
-scripts. This is a port for experimentation, with no claimed speed improvement;
-serializing an AST and rebuilding JS scope objects has a cost. Browser operations
+scripts. Performance comparisons measure the complete rewriting pipeline,
+including AST serialization and rebuilding JS scope objects. Browser operations
 and the source rewrite visitor remain JS. The original JS scope pass is retained
 for initialization, unavailable WASM, reentrancy, and runtime failure.
 

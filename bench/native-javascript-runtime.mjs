@@ -12,7 +12,7 @@ import {summarize} from './native-javascript-summary.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),out=resolve(root,'.temp/native-javascript-runtime');
 await mkdir(out,{recursive:true});
-const previousRevision=process.env.NATIVE_JS_BENCH_PREVIOUS||'6d6dd26',currentRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+const previousRevision=process.env.NATIVE_JS_BENCH_PREVIOUS||'0a551d2',currentRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 const previousFiles=['src/frame/rewrite/javascript.mjs','src/frame/rewrite/source_edits.mjs','src/frame/rewrite/worker_loaders.mjs','src/native/css.mjs','src/native/css_bridge.mjs','src/native/scope_bridge.mjs'];
 const replacements=new Map(),snapshots={};
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -54,7 +54,10 @@ for(const [id,path,module]of [
 inputs.push({id:'small-handler',kind:'synthetic',source:'document.querySelector("#run").onclick=()=>fetch("/api").then(r=>r.json());'},
   {id:'dense-globals',kind:'synthetic',source:Array.from({length:250},(_,i)=>`function f${i}(value=location.href){return fetch(value).then(()=>document.title+window.location.href)}\n`).join('')},
   {id:'local-bindings',kind:'synthetic',source:Array.from({length:250},(_,i)=>`function f${i}(value=1){let result=value;for(let index=0;index<20;index++)result+=index;return ()=>result}\n`).join('')},
-  {id:'direct-eval',kind:'synthetic',source:Array.from({length:24},(_,i)=>`function f${i}(value){return eval(eval("'value+location.href'"))}\n`).join('')});
+  {id:'direct-eval',kind:'synthetic',source:Array.from({length:24},(_,i)=>`function f${i}(value){return eval(eval("'value+location.href'"))}\n`).join('')},
+  // Development bundles commonly wrap module source in eval(string). Keep this
+  // synthetic: it measures large retained arguments, not a real webpack bundle.
+  {id:'large-eval',kind:'synthetic',source:Array.from({length:16},(_,i)=>`function module${i}(){return eval(eval(${JSON.stringify('function run(value){return location.href+value}\n'.repeat(192))}))}\n`).join('')});
 const payload=JSON.stringify({inputs,binaries:Object.fromEntries(Object.entries(binaries).map(([key,value])=>[key,value.toString('base64')]))}).replaceAll('<','\\u003c');
 const code=String.raw`
 const {inputs,binaries}=PAYLOAD,apis={js:REWRITE_js,previous:REWRITE_previous,current:REWRITE_current};
@@ -80,38 +83,42 @@ for(let inputIndex=0;inputIndex<inputs.length;inputIndex++){
     const names=operation==='rewrite'?['js','previous','current']:['js','current'];
     const functions=names.map(name=>operation==='rewrite'?()=>apis[name].rewrite_source(input.source,globals,{...options,functionSources:apis[name].create_function_sources(new Map(),()=> 'benchmark')}):()=>apis[name].render_source_edits(input.source,edits));
     const expected=functions[0]();
-    let bufferProbe;
+    let bufferProbe,previousBufferProbe;
     for(let i=0;i<functions.length;i++){
-      const before=names[i]==='current'?apis.current.native_css_status().javascript_buffers:null;
+      const before=names[i]!=='js'?apis[names[i]].native_css_status().javascript_buffers:null;
       if(functions[i]()!==expected)throw new Error('Output parity failed: '+input.id+' '+operation);
       if(before){
-        const after=apis.current.native_css_status().javascript_buffers;
-        bufferProbe={sourceUnits:after.source_units-before.source_units,replacementUnits:after.replacement_units-before.replacement_units,renders:after.renders-before.renders,opened:after.opened-before.opened,closed:after.closed-before.closed};
-        if(after.active!==0||bufferProbe.sourceUnits!==input.source.length||bufferProbe.opened!==1||bufferProbe.closed!==1)throw new Error('Source upload/lifetime regression: '+input.id+' '+operation);
+        const after=apis[names[i]].native_css_status().javascript_buffers;
+        const probe={sourceUnits:after.source_units-before.source_units,replacementUnits:after.replacement_units-before.replacement_units,renders:after.renders-before.renders,opened:after.opened-before.opened,closed:after.closed-before.closed,generatedEvals:(after.generated_evals||0)-(before.generated_evals||0),generatedUnits:(after.generated_units||0)-(before.generated_units||0)};
+        if(after.active!==0||probe.sourceUnits!==input.source.length||probe.opened!==1||probe.closed!==1)throw new Error('Source upload/lifetime regression: '+input.id+' '+operation+' '+names[i]);
+        if(names[i]==='current'){
+          bufferProbe=probe;
+          if(operation==='rewrite'&&input.id.endsWith('eval')&&!(probe.generatedEvals>0))throw new Error('Native eval generation skipped');
+        }else previousBufferProbe=probe;
       }
     }
     const outputBytes=encoder.encode(expected).length;
     const batch=(run,count)=>{const start=performance.now();for(let i=0;i<count;i++){const value=run();sink=(sink+encoder.encode(value).length)|0;}return performance.now()-start;};
     const counts=[],samples=functions.map(()=>[]);
     for(let variant=0;variant<functions.length;variant++){
-      for(let i=0;i<3;i++)batch(functions[variant],1);
+      for(let i=0;i<15;i++)batch(functions[variant],1);
       let count=1,elapsed;
-      do{elapsed=batch(functions[variant],count);if(elapsed<40)count*=2;}while(elapsed<40&&count<4096);
-      counts.push(Math.max(1,Math.min(4096,Math.round(count*40/Math.max(elapsed,.01)))));
+      do{elapsed=batch(functions[variant],count);if(elapsed<200)count*=2;}while(elapsed<200&&count<4096);
+      counts.push(Math.max(1,Math.min(4096,Math.round(count*200/Math.max(elapsed,.01)))));
     }
     for(let round=0;round<7;round++)for(let step=0;step<functions.length;step++){
       const variant=(round+step+inputIndex+TRIAL)%functions.length;
       samples[variant].push(batch(functions[variant],counts[variant])/counts[variant]);
     }
     const timing=Object.fromEntries(names.map((name,index)=>[name,{medianMs:median(samples[index]),samplesMs:samples[index],iterationsPerSample:counts[index]}]));
-    results.push({id:input.id,kind:input.kind,operation,units:input.source.length,sourceEntries:entries.length,edits:operation==='marker-assembly'?edits.length:undefined,outputBytes,bufferProbe,timing});
+    results.push({id:input.id,kind:input.kind,operation,units:input.source.length,sourceEntries:entries.length,edits:operation==='marker-assembly'?edits.length:undefined,outputBytes,bufferProbe,previousBufferProbe,timing});
     const previous=timing.previous||timing.js;
     console.log(input.id+' '+operation+': '+(previous.medianMs/timing.current.medianMs).toFixed(2)+'x versus '+(timing.previous?'previous':'JS')+'; JS '+(timing.js.medianMs/timing.current.medianMs).toFixed(2)+'x');
     if(!apis.current.native_css_status().ready||!apis.previous.native_css_status().ready)throw new Error('A native backend silently fell back');
   }
 }
 const status=Object.fromEntries(Object.entries(apis).map(([name,api])=>[name,api.native_css_status()]));
-for(const operation of ['scopes','astIndex','sourceEntries','javascript'])if(!(status.current.calls[operation]>0))throw new Error('Missing native operation '+operation);
+for(const operation of ['scopes','astIndex','sourceEntries','javascript','javascriptEval'])if(!(status.current.calls[operation]>0))throw new Error('Missing native operation '+operation);
 globalThis.result={results,sink,status,initializationMs,inputSha256};
 `;
 const scripts=Object.values(bundles).map(value=>'<script src="data:text/javascript;base64,'+value.toString('base64')+'"></script>').join('');
@@ -120,7 +127,7 @@ if(!Number.isInteger(trials)||trials<1||trials>10)throw new Error('Invalid trial
 const report={date:new Date().toISOString(),cpu:cpus()[0]?.model,os:platform()+' '+release(),node:process.version,
   previousRevision,currentRevision,previousSnapshots:snapshots,binarySha256:Object.fromEntries(Object.entries(binaries).map(([key,value])=>[key,hash(value)])),
   bundleSha256:Object.fromEntries(Object.entries(bundles).map(([key,value])=>[key,hash(value)])),lockfileSha256:hash(await readFile(resolve(root,'package-lock.json'))),
-  method:{productionMinification:true,outputParity:'full string equality before timing',outputConsumption:'UTF-8 encoding inside each timed iteration',samples:7,targetBatchMs:40,warmupCalls:3,order:'rotated per sample, input and trial',independentBrowserLaunches:trials,aggregation:'geometric mean of within-trial median ratios; time columns are medians of trial medians'},
+  method:{productionMinification:true,outputParity:'full string equality before timing',outputConsumption:'UTF-8 encoding inside each timed iteration',samples:7,targetBatchMs:200,warmupCalls:15,order:'rotated per sample, input and trial',independentBrowserLaunches:trials,aggregation:'geometric mean of within-trial median ratios; time columns are medians of trial medians'},
   inputs:inputs.map(({source,...input})=>({...input,sha256:hash(source),units:source.length})),browsers:{}};
 for(const [name,engine]of Object.entries({firefox,chromium})){
   report.browsers[name]={trials:[]};
