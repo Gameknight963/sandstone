@@ -6,7 +6,7 @@ extern "C" {
 U reserve_text_bytes(U capacity) {
   text_bytes.resize(capacity);return U(reinterpret_cast<uintptr_t>(text_bytes.data()));
 }
-U widen_ascii(U destination,U length) {
+__attribute__((target("simd128"))) U widen_ascii(U destination,U length) {
   if(length>text_bytes.size())return 0;
   auto *output=reinterpret_cast<char16_t*>(uintptr_t(destination));
   U i=0;

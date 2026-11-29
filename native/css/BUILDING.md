@@ -80,6 +80,8 @@ The benchmark's `source-upload` operation includes allocation, upload, release,
 and UTF-8 consumption of the original source; it excludes parsing and rewriting.
 Widening uses WASM SIMD for 16 units per iteration and a scalar tail. The module
 requires SIMD support; browsers that cannot compile it retain the JS backend.
+SIMD is enabled on the widening function with a Clang target attribute, rather
+than a module-wide flag, so unrelated scope/CSS code retains its scalar target.
 
 The frame initializes the embedded bytes alongside document preparation. There
 is no additional request or file beside `example/bundled.html`, including when
