@@ -537,7 +537,7 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
     walkChildren(node, (child, childKey) => visit(child, node, childKey,inWith||node.type==='WithStatement'&&childKey==='body',withToken));
   }
   visit(ast,undefined,undefined,!!evalContext?.withToken,evalContext?.withToken||null);
-  sourceRenderer=create_source_renderer(source,edits,nativeScopes?.script);
+  sourceRenderer=create_source_renderer(source,edits,nativeScopes?.script,!!nativeScopes&&pending_evals.length>0);
   const render=(start,end)=>sourceRenderer.render([start,end]);
   // Finish inner calls first so argument rewrites survive the outer edit.
   // Only the selected branch evaluates arguments; a replaced eval keeps its
@@ -554,12 +554,15 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
     const aliasPath=aliasOwner(node.callee)?aliasWith(node.callee,withToken):null;
     if(aliasPath){metadata.evalAliasRef=aliasPath.token+'.evalFallback';metadata.evalAliasPath=aliasPath;}
     else if(evalContext?.evalAliasRef&&!scope.owner('eval'))metadata.evalAliasRef=evalContext.evalAliasRef;
-    const args=node.arguments.length?render(node.arguments[0].start,node.arguments.at(-1).end):'';
+    const args=node.arguments.length?(nativeScopes?sourceRenderer.argument([node.arguments[0].start,node.arguments.at(-1).end]):render(node.arguments[0].start,node.arguments.at(-1).end)):'';
     const runtime=withToken?withToken+'.context':runtimeContext;
     const reference=eval_reference(node.callee,'eval',withToken?runtime+'.__globals__':globalName,false,withToken);
     const callee=aliasOwner(node.callee)&&(!virtual_variable(node.callee)||withAliasVariables.has(node.callee.name))?alias_reference(node.callee,withToken).record:withToken?withToken+'.evaluation("eval",'+reference+')':'['+reference+'.eval,undefined]';
-    const replacement='('+runtime+'.__eval_select__('+callee+',()=>eval)?eval('+(metadata.spread?'...':'')+runtime+'.__eval_prepare__(['+args+'],'+JSON.stringify(metadata)+')):'+runtime+'.__eval_custom__()('+args+'))';
-    sourceRenderer.replace(node.start,node.end,replacement);
+    if(nativeScopes)sourceRenderer.replaceEval(node.start,node.end,args,runtime,callee,()=>JSON.stringify(metadata),metadata.spread);
+    else {
+      const replacement='('+runtime+'.__eval_select__('+callee+',()=>eval)?eval('+(metadata.spread?'...':'')+runtime+'.__eval_prepare__(['+args+'],'+JSON.stringify(metadata)+')):'+runtime+'.__eval_custom__()('+args+'))';
+      sourceRenderer.replace(node.start,node.end,replacement);
+    }
   }
   for(const {declaration,parent} of movedInitializers){
     const init=declaration.init,initializer=render(init.start,init.end);

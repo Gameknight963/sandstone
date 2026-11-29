@@ -40,7 +40,7 @@ export async function create_css_bridge(bytes) {
   function write_markers(source,markers){
     const strings=[];for(const [key,value]of markers)strings.push(key,value);write(source,strings);
   }
-  const javascript={opened:0,closed:0,active:0,source_units:0,replacement_units:0,renders:0};
+  const javascript={opened:0,closed:0,active:0,source_units:0,replacement_units:0,renders:0,generated_evals:0,generated_units:0};
   const valid_edits=(length,edits)=>edits.every(([from,to,value,priority])=>Number.isInteger(from)&&Number.isInteger(to)&&from>=0&&to>=from&&to<=length&&typeof value==='string'&&Number.isFinite(priority||0));
   function openJavascript(source){
     if(typeof source!=='string')return null;
@@ -70,6 +70,19 @@ export async function create_css_bridge(bytes) {
     return {pointer,
       append:edits=>update(edits),
       replace:(start,end,edit)=>update([edit],true,start,end),
+      eval(start,end,range,runtime,callee,metadata,spread){
+        if(closed||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>source.length||![runtime,callee,metadata].every(value=>typeof value==='string'))return false;
+        if(range&&(!Number.isInteger(range[0])||!Number.isInteger(range[1])||range[0]<start||range[1]<range[0]||range[1]>end))return false;
+        const size=runtime.length+callee.length+metadata.length,result=wasm.reserve_javascript_update(handle,0,size);
+        if(!result)return false;
+        const pointer=new Uint32Array(wasm.memory.buffer,result,2)[0],units=new Uint16Array(wasm.memory.buffer,pointer,size);
+        let offset=0;for(const value of [runtime,callee,metadata])for(let i=0;i<value.length;i++)units[offset++]=value.charCodeAt(i);
+        const length=wasm.rewrite_javascript_eval(handle,start,end,range?.[0]??0,range?.[1]??0,(range?1:0)|(spread?2:0),runtime.length,callee.length);
+        if(!length)return false;
+        javascript.replacement_units+=size;javascript.generated_evals++;javascript.generated_units+=length;
+        if(range)javascript.renders++;
+        return true;
+      },
       render(start=0,end=source.length){
         if(closed||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>source.length)return null;
         const result=wasm.render_javascript_plan(handle,start,end);if(!result)return null;

@@ -3,7 +3,7 @@ import {create_css_bridge} from './css_bridge.mjs';
 const minimum_units=4096;
 const minimum_resources=64;
 let bridge,initializing,busy=false,failure,pending_closes=[];
-const calls={scan:0,prepare:0,restore:0,restoreParts:0,apply:0,srcset:0,applySrcset:0,scopes:0,astIndex:0,sourceEntries:0,javascript:0,javascriptBegin:0,javascriptUpdate:0,javascriptClose:0};
+const calls={scan:0,prepare:0,restore:0,restoreParts:0,apply:0,srcset:0,applySrcset:0,scopes:0,astIndex:0,sourceEntries:0,javascript:0,javascriptEval:0,javascriptBegin:0,javascriptUpdate:0,javascriptClose:0};
 export const native_css_status=()=>({ready:!!bridge,busy,failure,memory_bytes:bridge?.memory_bytes()||0,calls:{...calls},javascript_buffers:bridge?.javascript_stats(),minimum_units,minimum_resources});
 export const native_css_ready=()=>initializing||Promise.resolve(false);
 export function initialize_native_css(bytes){
@@ -65,6 +65,7 @@ function managed_script(script,owner){
   const run=(operation,callback)=>!closed&&bridge===owner?use_core(operation,()=>callback(script)):null;
   return {append:edits=>run('javascriptUpdate',script=>script.append(edits)),
     replace:(start,end,edit)=>run('javascriptUpdate',script=>script.replace(start,end,edit)),
+    eval:(...args)=>run('javascriptEval',script=>script.eval(...args)),
     render:(start,end)=>run('javascript',script=>script.render(start,end)),
     close(){
       if(closed)return;closed=true;

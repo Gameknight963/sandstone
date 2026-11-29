@@ -59,6 +59,15 @@ Worker-loader matching also reuses this index and parent links retained by the
 bridge, and visits only method/Promise
 constructor candidates; its lexical binding and transport-shape checks stay JS.
 
+ABI 5 generates direct-eval replacements in C++ from retained argument spans.
+Only the runtime expression, callee expression, and serialized metadata cross
+into WASM; nested argument text is rendered and reused inside native memory.
+JavaScript keeps lazy recovery recipes so a later native failure can reconstruct
+the same edits without reading disposed buffers or serializing metadata again.
+Ordinary scripts retain the simpler renderer. The `javascriptEval` dispatch count
+and `generated_evals`/`generated_units` buffer counters expose this path;
+`replacement_units` counts uploaded text, excluding text generated in C++.
+
 The frame initializes the embedded bytes alongside document preparation. There
 is no additional request or file beside `example/bundled.html`, including when
 opened with `file://`. Workers do not initialize the CSS module. If compilation

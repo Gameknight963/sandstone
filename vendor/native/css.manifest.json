@@ -1,12 +1,12 @@
 {
-  "abi": 4,
-  "binary": "44482a7ac13f3cf414a8347032e66d4dba1688e7c6039585e6d659512cb9489a",
+  "abi": 5,
+  "binary": "9747d26830f3dabe7e63746d7d99442a39d88158822b6c98380d76610eb81eaa",
   "sources": {
     "native/css/css.cpp": "44d209aa6029c4a861c5a8a407dad0a912dcc56cbd6de243916090c31553c3c9",
     "native/css/core.cpp": "067da50ac0ebb682e4c7f510ab51d9ed4fccc1c3f3d4ef3d69021a0290a2fe00",
     "native/javascript/scopes.cpp": "ea353faad0857c585bc922590e09c005ba04a7afc26c78136077386adfab9792",
-    "native/javascript/edits.cpp": "e8067c0f802a32e310d09ac6a6fbe010c28f6d67638bf7f57d5232597ac21ce5",
-    "native/css/exports.json": "bb83eff8d593f86f1dadc12b81d6452a8c5b9dd042beaa1813ddadf7d8ccf628",
+    "native/javascript/edits.cpp": "411c955dcc0f90b0b88ded5ee62936fa1d0bbb9bbfeb4c0c5dfa263ee66d9d06",
+    "native/css/exports.json": "9ce3fe62f820fe6a455d20717da9e26927c811dad2adbd1ab9886d477723286a",
     "native/css/build.sh": "2c3127d80d7ddc79f12d04569929591968ce6d472989aeed4a7739fc962b1b00"
   },
   "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.72 (437140d149d9c977ffc8b09dbaf9b0f5a02db190)"

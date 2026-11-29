@@ -15,5 +15,6 @@
   "_reserve_javascript_update",
   "_update_javascript",
   "_render_javascript_plan",
+  "_rewrite_javascript_eval",
   "_close_javascript"
 ]

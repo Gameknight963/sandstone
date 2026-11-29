@@ -260,3 +260,61 @@ test('Native AST indexing preserves exact child keys/order and conservative eval
     assert.deepEqual(after,first);
   }
 });
+
+const expected_eval=(runtime,callee,args,metadata,spread=false)=>'('+runtime+'.__eval_select__('+callee+',()=>eval)?eval('+(spread?'...':'')+runtime+'.__eval_prepare__(['+args+'],'+metadata+')):'+runtime+'.__eval_custom__()('+args+'))';
+test('C++ eval generation borrows argument spans, preserves UTF-16/spread and grows owned storage safely',async()=>{
+  const core=await create_css_bridge(await readFile(new URL('../vendor/native/css.wasm',import.meta.url))),initial=core.memory_bytes();
+  for(const [source,spread]of [['eval()',false],['eval(...values)',true],['eval("😀\ud800")',false],['eval("'+'x'.repeat(1_000_000)+'")',false]]){
+    const node=parse(source,{ranges:true,next:true}).body[0].expression;
+    const range=node.arguments.length?[node.arguments[0].start,node.arguments.at(-1).end]:undefined;
+    const runtime='世界',callee='[世界.eval,undefined]',metadata=JSON.stringify({value:'雪😀\udfff',spread});
+    const script=core.openJavascript(source),before=core.javascript_stats();
+    assert.equal(script.eval(node.start,node.end,range,runtime,callee,metadata,spread),true);
+    assert.equal(script.render().value,expected_eval(runtime,callee,range?source.slice(...range):'',metadata,spread));
+    const after=core.javascript_stats();
+    assert.equal(after.replacement_units-before.replacement_units,runtime.length+callee.length+metadata.length);
+    assert.equal(after.generated_evals-before.generated_evals,1);
+    script.close();assert.equal(core.javascript_stats().active,0);
+  }
+  assert.ok(core.memory_bytes()>initial);
+});
+
+test('Native eval recipes recover nested and sibling edits after losing native results',async()=>{
+  for(const mode of ['render-failure','unsupported-update']){
+    const core=await create_css_bridge(await readFile(new URL('../vendor/native/css.wasm',import.meta.url)));
+    const source='eval(eval(location.href)) + eval("other")',expression=parse(source,{ranges:true,next:true}).body[0].expression;
+    const outer=expression.left,inner=outer.arguments[0],other=expression.right;
+    const initial=[inner.arguments[0].object.start,inner.arguments[0].object.end,'ctx.location'];
+    const edits=[initial],expected=[initial],raw=core.openJavascript(source);
+    const renderer=create_source_renderer(source,edits,{append:raw.append,replace:raw.replace,eval:raw.eval,
+      render(){return null},close(){raw.close();const overwrite=core.openJavascript('Z'.repeat(500_000));overwrite.close();}},true);
+    const replace=(edits,start,end,text)=>{for(let i=edits.length-1;i>=0;i--)if(edits[i][0]>=start&&edits[i][1]<=end&&edits[i][0]<end&&!(edits[i][0]===start&&edits[i][1]===start))edits.splice(i,1);edits.push([start,end,text]);};
+    const render=(edits,start=0,end=source.length)=>{
+      let text='',offset=start;
+      for(const [from,to,value]of edits.filter(([from,to])=>from>=start&&to<=end).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||(a[3]||0)-(b[3]||0))){if(from<offset)continue;text+=source.slice(offset,from)+value;offset=to;}
+      return text+source.slice(offset,end);
+    };
+    let reads=0;
+    for(const node of [other,inner,outer]){
+      const range=[node.arguments[0].start,node.arguments.at(-1).end],metadata=JSON.stringify({start:node.start});
+      replace(expected,node.start,node.end,expected_eval('ctx','[ctx.eval,undefined]',render(expected,...range),metadata));
+      const args=renderer.argument(range);
+      renderer.replaceEval(node.start,node.end,args,'ctx','[ctx.eval,undefined]',()=>{reads++;return metadata},false);
+    }
+    assert.equal(core.javascript_stats().generated_evals,3);
+    assert.ok(edits.some(edit=>typeof edit[2]==='object'),'Native replacements should not be materialized in JS');
+    let coerced=0;renderer.push([source.length,source.length,mode==='unsupported-update'?{toString(){coerced++;return ';'}}:';']);
+    assert.equal(renderer.render(),render(expected)+';');assert.equal(reads,3);
+    if(mode==='unsupported-update')assert.equal(coerced,1);
+    assert.equal(core.javascript_stats().active,0);renderer.close();
+  }
+});
+
+test('JS eval fallback preserves argument, callee and metadata coercion order',()=>{
+  const source='eval(value)',trace=[],node=parse(source,{ranges:true}).body[0].expression,argument=node.arguments[0];
+  const renderer=create_source_renderer(source,[[argument.start,argument.end,{toString(){trace.push('args');return 'value'}}]],{append:()=>false,close(){}},true);
+  const args=renderer.argument([argument.start,argument.end]);trace.push('callee');
+  renderer.replaceEval(node.start,node.end,args,'ctx','[ctx.eval,undefined]',()=>{trace.push('metadata');return '{}'},false);
+  assert.deepEqual(trace,['args','callee','metadata']);
+  assert.equal(renderer.render(),expected_eval('ctx','[ctx.eval,undefined]','value','{}'));renderer.close();
+});
