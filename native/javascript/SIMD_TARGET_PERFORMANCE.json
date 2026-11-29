@@ -1,0 +1,3848 @@
+{
+  "date": "2026-11-29T22:00:15.303Z",
+  "cpu": "AMD Ryzen 9 3900X 12-Core Processor            ",
+  "os": "win32 10.0.19045",
+  "node": "v25.9.0",
+  "previousRevision": "6e505c4",
+  "currentRevision": "a8c5fa5e2d5245fd13f1f32a01fedc71f42c4510",
+  "previousSnapshots": {
+    "src/frame/rewrite/javascript.mjs": "4b8634142a155c78532dffbf29c32aa53d3d9f137be44e37741966a89fccc88c",
+    "src/frame/rewrite/source_edits.mjs": "8c7b93301dd020cb9b244239d8feb70c2eccb677a6b6180b69c240f6f84edd4c",
+    "src/frame/rewrite/worker_loaders.mjs": "a394b24659d343c4c0adc2f6d30f2b1bd4a97560cb1d2158a07e3f89da445022",
+    "src/native/css.mjs": "cb76bee510ac361f820ad1463e0b1adac5fd208a77b10ba32ea26daa2469500c",
+    "src/native/css_bridge.mjs": "8b99b3454e7552e7ea766f2f2d96f547f4532a0d856f9b9ed87f269c5b91dce0",
+    "src/native/scope_bridge.mjs": "cb411bc792b57e73e9d9840cb8163adfd7f8e9011370474131007c27c6a1b609"
+  },
+  "binarySha256": {
+    "previous": "9d42288308afe3b2c89ca18b53b0f8bbf15e328c6c00cd4d42ce60b02227fb20",
+    "current": "e5dbd761076d81c1633d084014167eec278918aebff50cb74cfc8644cbd0ec43"
+  },
+  "bundleSha256": {
+    "js": "4650cb8406a7a7f13c3c6c013fa3ea5144c3c89e451c211d39911b5ad5986140",
+    "previous": "615c9ed7e7107b7662e5ce680875ef2610db8331b49469c046ba4ceef25826f1",
+    "current": "ace331b3435cce59e523c65d0a846c465967613eb7edd8310f068ae3b84f15d3"
+  },
+  "lockfileSha256": "46631471f87d817031b93bb6c7f4faddfcf819c3a682f1a3bd2c6af58f0f52ef",
+  "method": {
+    "productionMinification": true,
+    "outputParity": "full string equality before timing",
+    "outputConsumption": "UTF-8 encoding inside each timed iteration",
+    "samples": 7,
+    "targetBatchMs": 100,
+    "warmupCalls": 15,
+    "order": "rotated per sample, input and trial",
+    "independentBrowserLaunches": 2,
+    "aggregation": "geometric mean of within-trial median ratios; time columns are medians of trial medians"
+  },
+  "inputs": [
+    {
+      "id": "axios-min",
+      "kind": "library",
+      "path": "axios/dist/axios.min.js",
+      "module": false,
+      "sha256": "19bc8ddbce7b35030add3a26c43a33066990554359d5b83748694315e580e409",
+      "units": 77016
+    },
+    {
+      "id": "dexie-min",
+      "kind": "library",
+      "path": "dexie/dist/dexie.min.js",
+      "module": false,
+      "sha256": "cb8f25adfa9df62e466ab2ce0c1d7c06cfc0dd2651256b2b022ccd923bfc9a1a",
+      "units": 96272
+    },
+    {
+      "id": "dexie-debug",
+      "kind": "library",
+      "path": "dexie/dist/dexie.js",
+      "module": false,
+      "sha256": "5245aa68d9f410c4b20030b1fbdca370f2cdb61d24c2494d56c7da541334eda3",
+      "units": 275423
+    },
+    {
+      "id": "acorn-module",
+      "kind": "library",
+      "path": "acorn/dist/acorn.mjs",
+      "module": true,
+      "sha256": "402f6759c744ea2ca501c1dc4ded8b1c54c9066cc7a741837057dcb68bc64c93",
+      "units": 226577
+    },
+    {
+      "id": "small-handler",
+      "kind": "synthetic",
+      "sha256": "f31088e69a588054baa75c1b9d38793dbbd1f551a4a5946adf7b2ff3d7712757",
+      "units": 75
+    },
+    {
+      "id": "large-eval",
+      "kind": "synthetic",
+      "sha256": "e4706274da0ee4a2ba2dddd99f4271c60106443ab287cc59bfa4dc27cb979e3a",
+      "units": 151206
+    }
+  ],
+  "browsers": {
+    "firefox": {
+      "trials": [
+        {
+          "results": [
+            {
+              "id": "axios-min",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 77016,
+              "sourceEntries": 539,
+              "outputBytes": 102229,
+              "bufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 27075,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 27075,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 89,
+                  "samplesMs": [
+                    88,
+                    88,
+                    96,
+                    90,
+                    88,
+                    89,
+                    91
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 41,
+                  "samplesMs": [
+                    39.5,
+                    40.5,
+                    42.5,
+                    41,
+                    49.5,
+                    41,
+                    48
+                  ],
+                  "iterationsPerSample": 2
+                },
+                "current": {
+                  "medianMs": 43.5,
+                  "samplesMs": [
+                    44,
+                    46,
+                    41,
+                    43,
+                    43.5,
+                    42.5,
+                    54.5
+                  ],
+                  "iterationsPerSample": 2
+                }
+              }
+            },
+            {
+              "id": "axios-min",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 77016,
+              "sourceEntries": 539,
+              "outputBytes": 77016,
+              "bufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.10485651214128035,
+                  "samplesMs": [
+                    0.09602649006622517,
+                    0.10375275938189846,
+                    0.10706401766004416,
+                    0.11699779249448124,
+                    0.10816777041942605,
+                    0.10485651214128035,
+                    0.09823399558498896
+                  ],
+                  "iterationsPerSample": 906
+                },
+                "current": {
+                  "medianMs": 0.11904761904761904,
+                  "samplesMs": [
+                    0.12008281573498965,
+                    0.11904761904761904,
+                    0.13768115942028986,
+                    0.13250517598343686,
+                    0.10041407867494824,
+                    0.10351966873706005,
+                    0.10559006211180125
+                  ],
+                  "iterationsPerSample": 966
+                }
+              }
+            },
+            {
+              "id": "dexie-min",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 96272,
+              "sourceEntries": 917,
+              "outputBytes": 142111,
+              "bufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 48467,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 48467,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 117,
+                  "samplesMs": [
+                    114,
+                    113,
+                    117,
+                    117,
+                    129,
+                    130,
+                    133
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 56,
+                  "samplesMs": [
+                    67,
+                    54,
+                    57,
+                    57,
+                    53,
+                    54,
+                    56
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "current": {
+                  "medianMs": 61,
+                  "samplesMs": [
+                    71,
+                    58.5,
+                    65,
+                    61,
+                    60.5,
+                    71.5,
+                    59.5
+                  ],
+                  "iterationsPerSample": 2
+                }
+              }
+            },
+            {
+              "id": "dexie-min",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 96272,
+              "sourceEntries": 917,
+              "outputBytes": 96272,
+              "bufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.12625,
+                  "samplesMs": [
+                    0.125,
+                    0.12625,
+                    0.13625,
+                    0.12875,
+                    0.1275,
+                    0.12625,
+                    0.11875
+                  ],
+                  "iterationsPerSample": 800
+                },
+                "current": {
+                  "medianMs": 0.12753277711561384,
+                  "samplesMs": [
+                    0.1299165673420739,
+                    0.12753277711561384,
+                    0.11799761620977355,
+                    0.12872467222884387,
+                    0.11799761620977355,
+                    0.12753277711561384,
+                    0.1263408820023838
+                  ],
+                  "iterationsPerSample": 839
+                }
+              }
+            },
+            {
+              "id": "dexie-debug",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 275423,
+              "sourceEntries": 968,
+              "outputBytes": 321710,
+              "bufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 48937,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 48937,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 142,
+                  "samplesMs": [
+                    142,
+                    151,
+                    142,
+                    152,
+                    133,
+                    160,
+                    139
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 77,
+                  "samplesMs": [
+                    87,
+                    73,
+                    77,
+                    69,
+                    90,
+                    73,
+                    77
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "current": {
+                  "medianMs": 70,
+                  "samplesMs": [
+                    68,
+                    76,
+                    78,
+                    70,
+                    67,
+                    67,
+                    90
+                  ],
+                  "iterationsPerSample": 1
+                }
+              }
+            },
+            {
+              "id": "dexie-debug",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 275423,
+              "sourceEntries": 968,
+              "outputBytes": 275423,
+              "bufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.3384615384615385,
+                  "samplesMs": [
+                    0.3346153846153846,
+                    0.3576923076923077,
+                    0.33076923076923076,
+                    0.36538461538461536,
+                    0.3384615384615385,
+                    0.3346153846153846,
+                    0.36153846153846153
+                  ],
+                  "iterationsPerSample": 260
+                },
+                "current": {
+                  "medianMs": 0.3612167300380228,
+                  "samplesMs": [
+                    0.3650190114068441,
+                    0.3650190114068441,
+                    0.3612167300380228,
+                    0.3612167300380228,
+                    0.38783269961977185,
+                    0.3612167300380228,
+                    0.3612167300380228
+                  ],
+                  "iterationsPerSample": 263
+                }
+              }
+            },
+            {
+              "id": "acorn-module",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 226577,
+              "sourceEntries": 347,
+              "outputBytes": 285880,
+              "bufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 68083,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 0,
+                "utf16Uploads": 1
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 68083,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 108,
+                  "samplesMs": [
+                    110,
+                    106,
+                    107,
+                    99,
+                    108,
+                    110,
+                    110
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 65,
+                  "samplesMs": [
+                    62,
+                    65,
+                    66,
+                    61,
+                    76,
+                    61,
+                    70
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "current": {
+                  "medianMs": 67,
+                  "samplesMs": [
+                    67,
+                    59.5,
+                    61.5,
+                    68,
+                    67.5,
+                    64.5,
+                    75.5
+                  ],
+                  "iterationsPerSample": 2
+                }
+              }
+            },
+            {
+              "id": "acorn-module",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 226577,
+              "sourceEntries": 347,
+              "outputBytes": 226605,
+              "bufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 0,
+                "utf16Uploads": 1
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.5808383233532934,
+                  "samplesMs": [
+                    0.592814371257485,
+                    0.5329341317365269,
+                    0.5449101796407185,
+                    0.5808383233532934,
+                    0.5808383233532934,
+                    0.5389221556886228,
+                    0.7305389221556886
+                  ],
+                  "iterationsPerSample": 167
+                },
+                "current": {
+                  "medianMs": 0.5819209039548022,
+                  "samplesMs": [
+                    0.536723163841808,
+                    0.7401129943502824,
+                    0.6384180790960452,
+                    0.536723163841808,
+                    0.5819209039548022,
+                    0.6440677966101694,
+                    0.536723163841808
+                  ],
+                  "iterationsPerSample": 177
+                }
+              }
+            },
+            {
+              "id": "small-handler",
+              "kind": "synthetic",
+              "operation": "rewrite",
+              "units": 75,
+              "sourceEntries": 2,
+              "outputBytes": 214,
+              "bufferProbe": {
+                "sourceUnits": 75,
+                "replacementUnits": 101,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 0,
+                "utf16Uploads": 1
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 75,
+                "replacementUnits": 101,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 0.09244444444444444,
+                  "samplesMs": [
+                    0.09777777777777778,
+                    0.09244444444444444,
+                    0.088,
+                    0.09155555555555556,
+                    0.10133333333333333,
+                    0.09066666666666667,
+                    0.10577777777777778
+                  ],
+                  "iterationsPerSample": 1125
+                },
+                "previous": {
+                  "medianMs": 0.0657160570365778,
+                  "samplesMs": [
+                    0.06633601983880967,
+                    0.0638561686298822,
+                    0.0657160570365778,
+                    0.06261624302541847,
+                    0.07005579665220087,
+                    0.06261624302541847,
+                    0.06633601983880967
+                  ],
+                  "iterationsPerSample": 1613
+                },
+                "current": {
+                  "medianMs": 0.06262359920896507,
+                  "samplesMs": [
+                    0.06196440342781806,
+                    0.05932762030323006,
+                    0.06657877389584707,
+                    0.061305207646671064,
+                    0.06262359920896507,
+                    0.06460118655240607,
+                    0.07053394858272907
+                  ],
+                  "iterationsPerSample": 1517
+                }
+              }
+            },
+            {
+              "id": "large-eval",
+              "kind": "synthetic",
+              "operation": "rewrite",
+              "units": 151206,
+              "sourceEntries": 16,
+              "outputBytes": 634978,
+              "bufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 25461,
+                "renders": 33,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 32,
+                "generatedUnits": 944468,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 25461,
+                "renders": 33,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 32,
+                "generatedUnits": 944468
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 5.65,
+                  "samplesMs": [
+                    5.65,
+                    5.4,
+                    5.8,
+                    5.45,
+                    5.55,
+                    5.8,
+                    7.55
+                  ],
+                  "iterationsPerSample": 20
+                },
+                "previous": {
+                  "medianMs": 7.6923076923076925,
+                  "samplesMs": [
+                    6.923076923076923,
+                    7,
+                    8.076923076923077,
+                    7.230769230769231,
+                    8.076923076923077,
+                    7.6923076923076925,
+                    8.307692307692308
+                  ],
+                  "iterationsPerSample": 13
+                },
+                "current": {
+                  "medianMs": 7.076923076923077,
+                  "samplesMs": [
+                    7.076923076923077,
+                    7.076923076923077,
+                    7.076923076923077,
+                    7.076923076923077,
+                    7.615384615384615,
+                    7.6923076923076925,
+                    7.384615384615385
+                  ],
+                  "iterationsPerSample": 13
+                }
+              }
+            },
+            {
+              "id": "large-eval",
+              "kind": "synthetic",
+              "operation": "source-upload",
+              "units": 151206,
+              "sourceEntries": 16,
+              "outputBytes": 151206,
+              "bufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.201171875,
+                  "samplesMs": [
+                    0.271484375,
+                    0.197265625,
+                    0.2109375,
+                    0.205078125,
+                    0.201171875,
+                    0.19921875,
+                    0.1953125
+                  ],
+                  "iterationsPerSample": 512
+                },
+                "current": {
+                  "medianMs": 0.2028688524590164,
+                  "samplesMs": [
+                    0.25,
+                    0.2028688524590164,
+                    0.20081967213114754,
+                    0.2069672131147541,
+                    0.1864754098360656,
+                    0.1987704918032787,
+                    0.20901639344262296
+                  ],
+                  "iterationsPerSample": 488
+                }
+              }
+            }
+          ],
+          "sink": -1636190202,
+          "status": {
+            "js": {
+              "ready": false,
+              "busy": false,
+              "memory_bytes": 0,
+              "calls": {
+                "scan": 0,
+                "prepare": 0,
+                "restore": 0,
+                "restoreParts": 0,
+                "apply": 0,
+                "srcset": 0,
+                "applySrcset": 0,
+                "scopes": 0,
+                "astIndex": 0,
+                "sourceEntries": 0,
+                "javascript": 0,
+                "javascriptEval": 0,
+                "javascriptBegin": 0,
+                "javascriptUpdate": 0,
+                "javascriptClose": 0
+              },
+              "minimum_units": 4096,
+              "minimum_resources": 64
+            },
+            "previous": {
+              "ready": true,
+              "busy": false,
+              "memory_bytes": 11468800,
+              "calls": {
+                "scan": 0,
+                "prepare": 0,
+                "restore": 0,
+                "restoreParts": 0,
+                "apply": 0,
+                "srcset": 0,
+                "applySrcset": 0,
+                "scopes": 15655,
+                "astIndex": 15655,
+                "sourceEntries": 15655,
+                "javascript": 15655,
+                "javascriptEval": 4416,
+                "javascriptBegin": 25251,
+                "javascriptUpdate": 15655,
+                "javascriptClose": 40906
+              },
+              "javascript_buffers": {
+                "opened": 40906,
+                "closed": 40906,
+                "active": 0,
+                "source_units": 3297038839,
+                "replacement_units": 10373657,
+                "renders": 20071,
+                "generated_evals": 4416,
+                "generated_units": 130336584
+              },
+              "text_uploads": {
+                "ascii": 23781,
+                "utf16": 17125,
+                "ascii_units": 2905491518,
+                "utf16_units": 391547321,
+                "minimum_units": 65536
+              },
+              "minimum_units": 4096,
+              "minimum_resources": 64
+            },
+            "current": {
+              "ready": true,
+              "busy": false,
+              "memory_bytes": 11468800,
+              "calls": {
+                "scan": 0,
+                "prepare": 0,
+                "restore": 0,
+                "restoreParts": 0,
+                "apply": 0,
+                "srcset": 0,
+                "applySrcset": 0,
+                "scopes": 14997,
+                "astIndex": 14997,
+                "sourceEntries": 14997,
+                "javascript": 14997,
+                "javascriptEval": 4416,
+                "javascriptBegin": 25862,
+                "javascriptUpdate": 14997,
+                "javascriptClose": 40859
+              },
+              "javascript_buffers": {
+                "opened": 40859,
+                "closed": 40859,
+                "active": 0,
+                "source_units": 3353292529,
+                "replacement_units": 11121635,
+                "renders": 19413,
+                "generated_evals": 4416,
+                "generated_units": 130336584
+              },
+              "text_uploads": {
+                "ascii": 24330,
+                "utf16": 16529,
+                "ascii_units": 2944575756,
+                "utf16_units": 408716773,
+                "minimum_units": 65536
+              },
+              "minimum_units": 4096,
+              "minimum_resources": 64
+            }
+          },
+          "initializationMs": {
+            "previous": 8,
+            "current": 6
+          },
+          "inputSha256": [
+            "19bc8ddbce7b35030add3a26c43a33066990554359d5b83748694315e580e409",
+            "cb8f25adfa9df62e466ab2ce0c1d7c06cfc0dd2651256b2b022ccd923bfc9a1a",
+            "5245aa68d9f410c4b20030b1fbdca370f2cdb61d24c2494d56c7da541334eda3",
+            "402f6759c744ea2ca501c1dc4ded8b1c54c9066cc7a741837057dcb68bc64c93",
+            "f31088e69a588054baa75c1b9d38793dbbd1f551a4a5946adf7b2ff3d7712757",
+            "e4706274da0ee4a2ba2dddd99f4271c60106443ab287cc59bfa4dc27cb979e3a"
+          ]
+        },
+        {
+          "results": [
+            {
+              "id": "axios-min",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 77016,
+              "sourceEntries": 539,
+              "outputBytes": 102229,
+              "bufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 27075,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 27075,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 87,
+                  "samplesMs": [
+                    86,
+                    87,
+                    86,
+                    90,
+                    87,
+                    89,
+                    97
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 43.5,
+                  "samplesMs": [
+                    44.5,
+                    41.5,
+                    40,
+                    51,
+                    38.5,
+                    44.5,
+                    43.5
+                  ],
+                  "iterationsPerSample": 2
+                },
+                "current": {
+                  "medianMs": 43.5,
+                  "samplesMs": [
+                    49,
+                    43,
+                    52,
+                    43.5,
+                    40,
+                    41.5,
+                    45
+                  ],
+                  "iterationsPerSample": 2
+                }
+              }
+            },
+            {
+              "id": "axios-min",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 77016,
+              "sourceEntries": 539,
+              "outputBytes": 77016,
+              "bufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.10433763188745604,
+                  "samplesMs": [
+                    0.09613130128956623,
+                    0.10433763188745604,
+                    0.11371629542790153,
+                    0.11019929660023446,
+                    0.12661195779601406,
+                    0.09730363423212192,
+                    0.09378663540445487
+                  ],
+                  "iterationsPerSample": 853
+                },
+                "current": {
+                  "medianMs": 0.10152284263959391,
+                  "samplesMs": [
+                    0.10050761421319797,
+                    0.10456852791878173,
+                    0.09441624365482233,
+                    0.09543147208121827,
+                    0.10253807106598985,
+                    0.10152284263959391,
+                    0.10253807106598985
+                  ],
+                  "iterationsPerSample": 985
+                }
+              }
+            },
+            {
+              "id": "dexie-min",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 96272,
+              "sourceEntries": 917,
+              "outputBytes": 142111,
+              "bufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 48467,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 48467,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 126,
+                  "samplesMs": [
+                    124,
+                    126,
+                    113,
+                    118,
+                    126,
+                    139,
+                    128
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 65.5,
+                  "samplesMs": [
+                    65.5,
+                    68.5,
+                    63,
+                    57.5,
+                    65.5,
+                    57.5,
+                    65.5
+                  ],
+                  "iterationsPerSample": 2
+                },
+                "current": {
+                  "medianMs": 58,
+                  "samplesMs": [
+                    54.5,
+                    59.5,
+                    65.5,
+                    53.5,
+                    55.5,
+                    58,
+                    67
+                  ],
+                  "iterationsPerSample": 2
+                }
+              }
+            },
+            {
+              "id": "dexie-min",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 96272,
+              "sourceEntries": 917,
+              "outputBytes": 96272,
+              "bufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.12915601023017903,
+                  "samplesMs": [
+                    0.14066496163682865,
+                    0.14066496163682865,
+                    0.13938618925831203,
+                    0.12915601023017903,
+                    0.1265984654731458,
+                    0.1278772378516624,
+                    0.11636828644501279
+                  ],
+                  "iterationsPerSample": 782
+                },
+                "current": {
+                  "medianMs": 0.12583668005354753,
+                  "samplesMs": [
+                    0.11914323962516733,
+                    0.1285140562248996,
+                    0.12048192771084337,
+                    0.12985274431057564,
+                    0.11646586345381527,
+                    0.12583668005354753,
+                    0.12717536813922356
+                  ],
+                  "iterationsPerSample": 747
+                }
+              }
+            },
+            {
+              "id": "dexie-debug",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 275423,
+              "sourceEntries": 968,
+              "outputBytes": 321710,
+              "bufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 48937,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 48937,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 143,
+                  "samplesMs": [
+                    143,
+                    140,
+                    153,
+                    141,
+                    135,
+                    177,
+                    161
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 76,
+                  "samplesMs": [
+                    71,
+                    76,
+                    75,
+                    82,
+                    72,
+                    87,
+                    82
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "current": {
+                  "medianMs": 71,
+                  "samplesMs": [
+                    83,
+                    71,
+                    71,
+                    77,
+                    64,
+                    79,
+                    67
+                  ],
+                  "iterationsPerSample": 1
+                }
+              }
+            },
+            {
+              "id": "dexie-debug",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 275423,
+              "sourceEntries": 968,
+              "outputBytes": 275423,
+              "bufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.417910447761194,
+                  "samplesMs": [
+                    0.39552238805970147,
+                    0.417910447761194,
+                    0.39925373134328357,
+                    0.33955223880597013,
+                    0.5298507462686567,
+                    0.5671641791044776,
+                    0.4216417910447761
+                  ],
+                  "iterationsPerSample": 268
+                },
+                "current": {
+                  "medianMs": 0.3895582329317269,
+                  "samplesMs": [
+                    0.3895582329317269,
+                    0.3453815261044177,
+                    0.36947791164658633,
+                    0.37349397590361444,
+                    0.46586345381526106,
+                    0.41767068273092367,
+                    0.43775100401606426
+                  ],
+                  "iterationsPerSample": 249
+                }
+              }
+            },
+            {
+              "id": "acorn-module",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 226577,
+              "sourceEntries": 347,
+              "outputBytes": 285880,
+              "bufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 68083,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 0,
+                "utf16Uploads": 1
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 68083,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 110,
+                  "samplesMs": [
+                    105,
+                    110,
+                    110,
+                    107,
+                    109,
+                    145,
+                    123
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 72,
+                  "samplesMs": [
+                    68,
+                    70,
+                    75,
+                    72,
+                    101,
+                    82,
+                    66
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "current": {
+                  "medianMs": 68,
+                  "samplesMs": [
+                    65,
+                    63,
+                    88,
+                    68,
+                    64,
+                    71,
+                    86
+                  ],
+                  "iterationsPerSample": 1
+                }
+              }
+            },
+            {
+              "id": "acorn-module",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 226577,
+              "sourceEntries": 347,
+              "outputBytes": 226605,
+              "bufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 0,
+                "utf16Uploads": 1
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.6,
+                  "samplesMs": [
+                    0.6,
+                    0.5588235294117647,
+                    0.5470588235294118,
+                    0.6294117647058823,
+                    0.5352941176470588,
+                    0.6823529411764706,
+                    0.6470588235294118
+                  ],
+                  "iterationsPerSample": 170
+                },
+                "current": {
+                  "medianMs": 0.592814371257485,
+                  "samplesMs": [
+                    0.6287425149700598,
+                    0.7425149700598802,
+                    0.592814371257485,
+                    0.6526946107784432,
+                    0.5568862275449101,
+                    0.5808383233532934,
+                    0.5329341317365269
+                  ],
+                  "iterationsPerSample": 167
+                }
+              }
+            },
+            {
+              "id": "small-handler",
+              "kind": "synthetic",
+              "operation": "rewrite",
+              "units": 75,
+              "sourceEntries": 2,
+              "outputBytes": 214,
+              "bufferProbe": {
+                "sourceUnits": 75,
+                "replacementUnits": 101,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 0,
+                "utf16Uploads": 1
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 75,
+                "replacementUnits": 101,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 0.09175870858113849,
+                  "samplesMs": [
+                    0.09345794392523364,
+                    0.08496176720475786,
+                    0.08496176720475786,
+                    0.09430756159728122,
+                    0.09175870858113849,
+                    0.08581138487680544,
+                    0.09855564995751911
+                  ],
+                  "iterationsPerSample": 1177
+                },
+                "previous": {
+                  "medianMs": 0.06262359920896507,
+                  "samplesMs": [
+                    0.06921555702043507,
+                    0.057350032959789056,
+                    0.06394199077125906,
+                    0.07448912326961107,
+                    0.06262359920896507,
+                    0.061305207646671064,
+                    0.06196440342781806
+                  ],
+                  "iterationsPerSample": 1517
+                },
+                "current": {
+                  "medianMs": 0.06837606837606838,
+                  "samplesMs": [
+                    0.06593406593406594,
+                    0.06837606837606838,
+                    0.06898656898656899,
+                    0.07326007326007326,
+                    0.0641025641025641,
+                    0.07203907203907203,
+                    0.06105006105006105
+                  ],
+                  "iterationsPerSample": 1638
+                }
+              }
+            },
+            {
+              "id": "large-eval",
+              "kind": "synthetic",
+              "operation": "rewrite",
+              "units": 151206,
+              "sourceEntries": 16,
+              "outputBytes": 634978,
+              "bufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 25461,
+                "renders": 33,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 32,
+                "generatedUnits": 944468,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 25461,
+                "renders": 33,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 32,
+                "generatedUnits": 944468
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 5.388888888888889,
+                  "samplesMs": [
+                    5.222222222222222,
+                    5.888888888888889,
+                    5.388888888888889,
+                    5.555555555555555,
+                    5.388888888888889,
+                    5.777777777777778,
+                    5.388888888888889
+                  ],
+                  "iterationsPerSample": 18
+                },
+                "previous": {
+                  "medianMs": 6.846153846153846,
+                  "samplesMs": [
+                    6.846153846153846,
+                    7,
+                    6.846153846153846,
+                    6.538461538461538,
+                    7.076923076923077,
+                    6.769230769230769,
+                    7.153846153846154
+                  ],
+                  "iterationsPerSample": 13
+                },
+                "current": {
+                  "medianMs": 7.3076923076923075,
+                  "samplesMs": [
+                    7,
+                    8.538461538461538,
+                    7.3076923076923075,
+                    6.6923076923076925,
+                    7,
+                    7.3076923076923075,
+                    7.384615384615385
+                  ],
+                  "iterationsPerSample": 13
+                }
+              }
+            },
+            {
+              "id": "large-eval",
+              "kind": "synthetic",
+              "operation": "source-upload",
+              "units": 151206,
+              "sourceEntries": 16,
+              "outputBytes": 151206,
+              "bufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.19223300970873786,
+                  "samplesMs": [
+                    0.20194174757281552,
+                    0.1825242718446602,
+                    0.1883495145631068,
+                    0.19223300970873786,
+                    0.19223300970873786,
+                    0.19611650485436893,
+                    0.19223300970873786
+                  ],
+                  "iterationsPerSample": 515
+                },
+                "current": {
+                  "medianMs": 0.193359375,
+                  "samplesMs": [
+                    0.193359375,
+                    0.193359375,
+                    0.193359375,
+                    0.1875,
+                    0.197265625,
+                    0.18359375,
+                    0.1953125
+                  ],
+                  "iterationsPerSample": 512
+                }
+              }
+            }
+          ],
+          "sink": -1719523120,
+          "status": {
+            "js": {
+              "ready": false,
+              "busy": false,
+              "memory_bytes": 0,
+              "calls": {
+                "scan": 0,
+                "prepare": 0,
+                "restore": 0,
+                "restoreParts": 0,
+                "apply": 0,
+                "srcset": 0,
+                "applySrcset": 0,
+                "scopes": 0,
+                "astIndex": 0,
+                "sourceEntries": 0,
+                "javascript": 0,
+                "javascriptEval": 0,
+                "javascriptBegin": 0,
+                "javascriptUpdate": 0,
+                "javascriptClose": 0
+              },
+              "minimum_units": 4096,
+              "minimum_resources": 64
+            },
+            "previous": {
+              "ready": true,
+              "busy": false,
+              "memory_bytes": 11468800,
+              "calls": {
+                "scan": 0,
+                "prepare": 0,
+                "restore": 0,
+                "restoreParts": 0,
+                "apply": 0,
+                "srcset": 0,
+                "applySrcset": 0,
+                "scopes": 14986,
+                "astIndex": 14986,
+                "sourceEntries": 14986,
+                "javascript": 14986,
+                "javascriptEval": 4416,
+                "javascriptBegin": 25876,
+                "javascriptUpdate": 14986,
+                "javascriptClose": 40862
+              },
+              "javascript_buffers": {
+                "opened": 40862,
+                "closed": 40862,
+                "active": 0,
+                "source_units": 3434843146,
+                "replacement_units": 10536754,
+                "renders": 19402,
+                "generated_evals": 4416,
+                "generated_units": 130336584
+              },
+              "text_uploads": {
+                "ascii": 24388,
+                "utf16": 16474,
+                "ascii_units": 3038588108,
+                "utf16_units": 396255038,
+                "minimum_units": 65536
+              },
+              "minimum_units": 4096,
+              "minimum_resources": 64
+            },
+            "current": {
+              "ready": true,
+              "busy": false,
+              "memory_bytes": 11468800,
+              "calls": {
+                "scan": 0,
+                "prepare": 0,
+                "restore": 0,
+                "restoreParts": 0,
+                "apply": 0,
+                "srcset": 0,
+                "applySrcset": 0,
+                "scopes": 15833,
+                "astIndex": 15833,
+                "sourceEntries": 15833,
+                "javascript": 15833,
+                "javascriptEval": 4416,
+                "javascriptBegin": 24839,
+                "javascriptUpdate": 15833,
+                "javascriptClose": 40672
+              },
+              "javascript_buffers": {
+                "opened": 40672,
+                "closed": 40672,
+                "active": 0,
+                "source_units": 3141240099,
+                "replacement_units": 10622301,
+                "renders": 20249,
+                "generated_evals": 4416,
+                "generated_units": 130336584
+              },
+              "text_uploads": {
+                "ascii": 23373,
+                "utf16": 17299,
+                "ascii_units": 2749906230,
+                "utf16_units": 391333869,
+                "minimum_units": 65536
+              },
+              "minimum_units": 4096,
+              "minimum_resources": 64
+            }
+          },
+          "initializationMs": {
+            "previous": 8,
+            "current": 6
+          },
+          "inputSha256": [
+            "19bc8ddbce7b35030add3a26c43a33066990554359d5b83748694315e580e409",
+            "cb8f25adfa9df62e466ab2ce0c1d7c06cfc0dd2651256b2b022ccd923bfc9a1a",
+            "5245aa68d9f410c4b20030b1fbdca370f2cdb61d24c2494d56c7da541334eda3",
+            "402f6759c744ea2ca501c1dc4ded8b1c54c9066cc7a741837057dcb68bc64c93",
+            "f31088e69a588054baa75c1b9d38793dbbd1f551a4a5946adf7b2ff3d7712757",
+            "e4706274da0ee4a2ba2dddd99f4271c60106443ab287cc59bfa4dc27cb979e3a"
+          ]
+        }
+      ],
+      "version": "159.0"
+    },
+    "chromium": {
+      "trials": [
+        {
+          "results": [
+            {
+              "id": "axios-min",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 77016,
+              "sourceEntries": 539,
+              "outputBytes": 102229,
+              "bufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 27075,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 27075,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 68.70000004768372,
+                  "samplesMs": [
+                    68.60000014305115,
+                    81,
+                    68.60000014305115,
+                    74.29999995231628,
+                    71.39999985694885,
+                    67.59999990463257,
+                    68.70000004768372
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 30.625,
+                  "samplesMs": [
+                    30.625,
+                    32.89999997615814,
+                    29.625,
+                    30.724999964237213,
+                    31.299999952316284,
+                    29.625,
+                    28.80000001192093
+                  ],
+                  "iterationsPerSample": 4
+                },
+                "current": {
+                  "medianMs": 29.933333317438763,
+                  "samplesMs": [
+                    29.933333317438763,
+                    34.233333349227905,
+                    29.633333285649616,
+                    31.266666730244953,
+                    28.93333339691162,
+                    31.400000015894573,
+                    28.766666650772095
+                  ],
+                  "iterationsPerSample": 3
+                }
+              }
+            },
+            {
+              "id": "axios-min",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 77016,
+              "sourceEntries": 539,
+              "outputBytes": 77016,
+              "bufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.2244292236354253,
+                  "samplesMs": [
+                    0.22351598195289368,
+                    0.22328767112400977,
+                    0.2237442922374429,
+                    0.2244292236354253,
+                    0.2456621007832218,
+                    0.23767123265897847,
+                    0.2600456623181905
+                  ],
+                  "iterationsPerSample": 438
+                },
+                "current": {
+                  "medianMs": 0.24182692284767443,
+                  "samplesMs": [
+                    0.24182692284767443,
+                    0.24567307703770125,
+                    0.24471153834691414,
+                    0.22307692353542036,
+                    0.23100961515536675,
+                    0.22235576923076922,
+                    0.26778846176771015
+                  ],
+                  "iterationsPerSample": 416
+                }
+              }
+            },
+            {
+              "id": "dexie-min",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 96272,
+              "sourceEntries": 917,
+              "outputBytes": 142111,
+              "bufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 48467,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 48467,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 97.40000009536743,
+                  "samplesMs": [
+                    109.09999990463257,
+                    101,
+                    95.09999990463257,
+                    95.70000004768372,
+                    97.40000009536743,
+                    95.20000004768372,
+                    104.79999995231628
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 42.666666666666664,
+                  "samplesMs": [
+                    46.53333338101705,
+                    42.100000063578285,
+                    40.96666669845581,
+                    42.666666666666664,
+                    37.733333349227905,
+                    43.799999952316284,
+                    44.46666669845581
+                  ],
+                  "iterationsPerSample": 3
+                },
+                "current": {
+                  "medianMs": 41.14999997615814,
+                  "samplesMs": [
+                    42.75,
+                    41.75,
+                    41.14999997615814,
+                    39.89999997615814,
+                    38.699999928474426,
+                    46.10000002384186,
+                    39.549999952316284
+                  ],
+                  "iterationsPerSample": 2
+                }
+              }
+            },
+            {
+              "id": "dexie-min",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 96272,
+              "sourceEntries": 917,
+              "outputBytes": 96272,
+              "bufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.29444444444444445,
+                  "samplesMs": [
+                    0.2966666671964857,
+                    0.2927777773804135,
+                    0.29444444444444445,
+                    0.2774999996026357,
+                    0.3619444443119897,
+                    0.2966666665342119,
+                    0.2741666661368476
+                  ],
+                  "iterationsPerSample": 360
+                },
+                "current": {
+                  "medianMs": 0.2911931818181818,
+                  "samplesMs": [
+                    0.27982954545454547,
+                    0.3309659090909091,
+                    0.2838068184527484,
+                    0.2821022732691331,
+                    0.2911931818181818,
+                    0.293465908955444,
+                    0.3014204549518498
+                  ],
+                  "iterationsPerSample": 352
+                }
+              }
+            },
+            {
+              "id": "dexie-debug",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 275423,
+              "sourceEntries": 968,
+              "outputBytes": 321710,
+              "bufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 48937,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 48937,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 104,
+                  "samplesMs": [
+                    117.10000014305115,
+                    105.20000004768372,
+                    104,
+                    103.5,
+                    105.70000004768372,
+                    101.5,
+                    100.29999995231628
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 48.34999990463257,
+                  "samplesMs": [
+                    55.049999952316284,
+                    53,
+                    49.25,
+                    48.34999990463257,
+                    46.950000047683716,
+                    46.700000047683716,
+                    43
+                  ],
+                  "iterationsPerSample": 2
+                },
+                "current": {
+                  "medianMs": 46.89999997615814,
+                  "samplesMs": [
+                    50.75,
+                    48.299999952316284,
+                    46.300000071525574,
+                    44.85000002384186,
+                    49.60000002384186,
+                    46.89999997615814,
+                    44.10000002384186
+                  ],
+                  "iterationsPerSample": 2
+                }
+              }
+            },
+            {
+              "id": "dexie-debug",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 275423,
+              "sourceEntries": 968,
+              "outputBytes": 275423,
+              "bufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.7999999992490754,
+                  "samplesMs": [
+                    0.7976377967774398,
+                    0.8204724413203442,
+                    0.7952755905511811,
+                    0.8031496062992126,
+                    0.7999999992490754,
+                    0.7874015748031497,
+                    0.9015748031496063
+                  ],
+                  "iterationsPerSample": 127
+                },
+                "current": {
+                  "medianMs": 0.8073170747214217,
+                  "samplesMs": [
+                    0.7991869914822463,
+                    0.7869918695310267,
+                    0.9569105694933635,
+                    0.8032520321326527,
+                    0.9105691056910569,
+                    0.8113821134334658,
+                    0.8073170747214217
+                  ],
+                  "iterationsPerSample": 123
+                }
+              }
+            },
+            {
+              "id": "acorn-module",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 226577,
+              "sourceEntries": 347,
+              "outputBytes": 285880,
+              "bufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 68083,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 0,
+                "utf16Uploads": 1
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 68083,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 79.40000009536743,
+                  "samplesMs": [
+                    82.69999980926514,
+                    79.40000009536743,
+                    76.89999985694885,
+                    91.70000004768372,
+                    75,
+                    79.79999995231628,
+                    78
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 41.60000002384186,
+                  "samplesMs": [
+                    46.35000002384186,
+                    41.39999997615814,
+                    48.200000047683716,
+                    42.89999997615814,
+                    41.300000071525574,
+                    40.60000002384186,
+                    41.60000002384186
+                  ],
+                  "iterationsPerSample": 2
+                },
+                "current": {
+                  "medianMs": 40.5,
+                  "samplesMs": [
+                    40.5,
+                    38.950000047683716,
+                    38.949999928474426,
+                    44.049999952316284,
+                    38.699999928474426,
+                    40.85000002384186,
+                    40.799999952316284
+                  ],
+                  "iterationsPerSample": 2
+                }
+              }
+            },
+            {
+              "id": "acorn-module",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 226577,
+              "sourceEntries": 347,
+              "outputBytes": 226605,
+              "bufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 0,
+                "utf16Uploads": 1
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 1.0091836744425249,
+                  "samplesMs": [
+                    1.0091836744425249,
+                    0.9948979591836735,
+                    1.123469386781965,
+                    1.0030612240032273,
+                    1.021428572888277,
+                    1.0234693872685334,
+                    0.9806122439248222
+                  ],
+                  "iterationsPerSample": 98
+                },
+                "current": {
+                  "medianMs": 1.0031578942349082,
+                  "samplesMs": [
+                    1.0031578942349082,
+                    1.0031578942349082,
+                    1.0210526315789474,
+                    1.0073684215545655,
+                    1.168421052631579,
+                    0.9852631568908692,
+                    0.9831578957407098
+                  ],
+                  "iterationsPerSample": 95
+                }
+              }
+            },
+            {
+              "id": "small-handler",
+              "kind": "synthetic",
+              "operation": "rewrite",
+              "units": 75,
+              "sourceEntries": 2,
+              "outputBytes": 214,
+              "bufferProbe": {
+                "sourceUnits": 75,
+                "replacementUnits": 101,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 0,
+                "utf16Uploads": 1
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 75,
+                "replacementUnits": 101,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 0.06238003838771593,
+                  "samplesMs": [
+                    0.061740243122200895,
+                    0.06238003838771593,
+                    0.06212412022049429,
+                    0.06871401142479133,
+                    0.06826615486096207,
+                    0.06193218167134759,
+                    0.06333973128598848
+                  ],
+                  "iterationsPerSample": 1563
+                },
+                "previous": {
+                  "medianMs": 0.03654785157414153,
+                  "samplesMs": [
+                    0.03654785157414153,
+                    0.03742675780085847,
+                    0.03571777348406613,
+                    0.0352539062150754,
+                    0.0372558594099246,
+                    0.03522949217585847,
+                    0.038183593773283064
+                  ],
+                  "iterationsPerSample": 4096
+                },
+                "current": {
+                  "medianMs": 0.036279296851716936,
+                  "samplesMs": [
+                    0.0360107421875,
+                    0.03815917967585847,
+                    0.03535156248835847,
+                    0.03923339844914153,
+                    0.03654785157414153,
+                    0.03571777342585847,
+                    0.036279296851716936
+                  ],
+                  "iterationsPerSample": 4096
+                }
+              }
+            },
+            {
+              "id": "large-eval",
+              "kind": "synthetic",
+              "operation": "rewrite",
+              "units": 151206,
+              "sourceEntries": 16,
+              "outputBytes": 634978,
+              "bufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 25461,
+                "renders": 33,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 32,
+                "generatedUnits": 944468,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 25461,
+                "renders": 33,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 32,
+                "generatedUnits": 944468
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 3.403333338101705,
+                  "samplesMs": [
+                    3.213333336512248,
+                    3.403333338101705,
+                    3.1933333396911623,
+                    3.1633333285649616,
+                    3.5199999968210856,
+                    3.9400000015894574,
+                    3.493333331743876
+                  ],
+                  "iterationsPerSample": 30
+                },
+                "previous": {
+                  "medianMs": 8.26363637230613,
+                  "samplesMs": [
+                    8.463636354966598,
+                    7.654545458880338,
+                    9.14545453678478,
+                    7.172727281397039,
+                    7.218181826851585,
+                    8.26363637230613,
+                    9.5
+                  ],
+                  "iterationsPerSample": 11
+                },
+                "current": {
+                  "medianMs": 7.3999999931880405,
+                  "samplesMs": [
+                    7.142857142857143,
+                    8.942857146263123,
+                    7.3999999931880405,
+                    7.321428571428571,
+                    7.364285707473755,
+                    9,
+                    8.171428561210632
+                  ],
+                  "iterationsPerSample": 14
+                }
+              }
+            },
+            {
+              "id": "large-eval",
+              "kind": "synthetic",
+              "operation": "source-upload",
+              "units": 151206,
+              "sourceEntries": 16,
+              "outputBytes": 151206,
+              "bufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.48593750099341076,
+                  "samplesMs": [
+                    0.5260416666666666,
+                    0.48593750099341076,
+                    0.44479166716337204,
+                    0.45937499900658924,
+                    0.5546875,
+                    0.5421874995032946,
+                    0.45156249900658924
+                  ],
+                  "iterationsPerSample": 192
+                },
+                "current": {
+                  "medianMs": 0.5039999997615814,
+                  "samplesMs": [
+                    0.5189999997615814,
+                    0.4875,
+                    0.45799999952316284,
+                    0.5380000007152558,
+                    0.5039999997615814,
+                    0.5175,
+                    0.47150000095367434
+                  ],
+                  "iterationsPerSample": 200
+                }
+              }
+            }
+          ],
+          "sink": -867641883,
+          "status": {
+            "js": {
+              "ready": false,
+              "busy": false,
+              "memory_bytes": 0,
+              "calls": {
+                "scan": 0,
+                "prepare": 0,
+                "restore": 0,
+                "restoreParts": 0,
+                "apply": 0,
+                "srcset": 0,
+                "applySrcset": 0,
+                "scopes": 0,
+                "astIndex": 0,
+                "sourceEntries": 0,
+                "javascript": 0,
+                "javascriptEval": 0,
+                "javascriptBegin": 0,
+                "javascriptUpdate": 0,
+                "javascriptClose": 0
+              },
+              "minimum_units": 4096,
+              "minimum_resources": 64
+            },
+            "previous": {
+              "ready": true,
+              "busy": false,
+              "memory_bytes": 11468800,
+              "calls": {
+                "scan": 0,
+                "prepare": 0,
+                "restore": 0,
+                "restoreParts": 0,
+                "apply": 0,
+                "srcset": 0,
+                "applySrcset": 0,
+                "scopes": 33076,
+                "astIndex": 33076,
+                "sourceEntries": 33076,
+                "javascript": 33076,
+                "javascriptEval": 3968,
+                "javascriptBegin": 11657,
+                "javascriptUpdate": 33076,
+                "javascriptClose": 44733
+              },
+              "javascript_buffers": {
+                "opened": 44733,
+                "closed": 44733,
+                "active": 0,
+                "source_units": 1526786570,
+                "replacement_units": 14311360,
+                "renders": 37044,
+                "generated_evals": 3968,
+                "generated_units": 117114032
+              },
+              "text_uploads": {
+                "ascii": 10955,
+                "utf16": 33778,
+                "ascii_units": 1298883730,
+                "utf16_units": 227902840,
+                "minimum_units": 65536
+              },
+              "minimum_units": 4096,
+              "minimum_resources": 64
+            },
+            "current": {
+              "ready": true,
+              "busy": false,
+              "memory_bytes": 11468800,
+              "calls": {
+                "scan": 0,
+                "prepare": 0,
+                "restore": 0,
+                "restoreParts": 0,
+                "apply": 0,
+                "srcset": 0,
+                "applySrcset": 0,
+                "scopes": 33079,
+                "astIndex": 33079,
+                "sourceEntries": 33079,
+                "javascript": 33079,
+                "javascriptEval": 4640,
+                "javascriptBegin": 11449,
+                "javascriptUpdate": 33079,
+                "javascriptClose": 44528
+              },
+              "javascript_buffers": {
+                "opened": 44528,
+                "closed": 44528,
+                "active": 0,
+                "source_units": 1505566573,
+                "replacement_units": 14121499,
+                "renders": 37719,
+                "generated_evals": 4640,
+                "generated_units": 136947860
+              },
+              "text_uploads": {
+                "ascii": 10772,
+                "utf16": 33756,
+                "ascii_units": 1282648427,
+                "utf16_units": 222918146,
+                "minimum_units": 65536
+              },
+              "minimum_units": 4096,
+              "minimum_resources": 64
+            }
+          },
+          "initializationMs": {
+            "previous": 3,
+            "current": 0.9000000953674316
+          },
+          "inputSha256": [
+            "19bc8ddbce7b35030add3a26c43a33066990554359d5b83748694315e580e409",
+            "cb8f25adfa9df62e466ab2ce0c1d7c06cfc0dd2651256b2b022ccd923bfc9a1a",
+            "5245aa68d9f410c4b20030b1fbdca370f2cdb61d24c2494d56c7da541334eda3",
+            "402f6759c744ea2ca501c1dc4ded8b1c54c9066cc7a741837057dcb68bc64c93",
+            "f31088e69a588054baa75c1b9d38793dbbd1f551a4a5946adf7b2ff3d7712757",
+            "e4706274da0ee4a2ba2dddd99f4271c60106443ab287cc59bfa4dc27cb979e3a"
+          ]
+        },
+        {
+          "results": [
+            {
+              "id": "axios-min",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 77016,
+              "sourceEntries": 539,
+              "outputBytes": 102229,
+              "bufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 27075,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 27075,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 71.09999990463257,
+                  "samplesMs": [
+                    69.60000014305115,
+                    69.59999990463257,
+                    70.5,
+                    85.09999990463257,
+                    87.59999990463257,
+                    71.09999990463257,
+                    73.29999995231628
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 29.833333333333332,
+                  "samplesMs": [
+                    30.36666663487752,
+                    28.033333381017048,
+                    29.833333333333332,
+                    30.166666666666668,
+                    35.90000001589457,
+                    28.866666714350384,
+                    29.099999984105427
+                  ],
+                  "iterationsPerSample": 3
+                },
+                "current": {
+                  "medianMs": 30.56666660308838,
+                  "samplesMs": [
+                    29.766666650772095,
+                    28.400000015894573,
+                    30.56666660308838,
+                    28.46666669845581,
+                    32.700000047683716,
+                    31.566666682561237,
+                    31.03333330154419
+                  ],
+                  "iterationsPerSample": 3
+                }
+              }
+            },
+            {
+              "id": "axios-min",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 77016,
+              "sourceEntries": 539,
+              "outputBytes": 77016,
+              "bufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 77016,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.24322250614995541,
+                  "samplesMs": [
+                    0.24347826099151845,
+                    0.23324808196338545,
+                    0.23708439909893533,
+                    0.23964194385596857,
+                    0.26112532005895434,
+                    0.24322250614995541,
+                    0.2432225067597216
+                  ],
+                  "iterationsPerSample": 391
+                },
+                "current": {
+                  "medianMs": 0.2278026903691313,
+                  "samplesMs": [
+                    0.24058295953434145,
+                    0.2278026903691313,
+                    0.25179372186618,
+                    0.22713004473613516,
+                    0.2260089685029513,
+                    0.22130044853740743,
+                    0.22937219720250288
+                  ],
+                  "iterationsPerSample": 446
+                }
+              }
+            },
+            {
+              "id": "dexie-min",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 96272,
+              "sourceEntries": 917,
+              "outputBytes": 142111,
+              "bufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 48467,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 48467,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 99.09999990463257,
+                  "samplesMs": [
+                    109.90000009536743,
+                    102.5,
+                    122.70000004768372,
+                    90.29999995231628,
+                    90.70000004768372,
+                    99.09999990463257,
+                    92.80000019073486
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 42,
+                  "samplesMs": [
+                    47.699999968210854,
+                    47.96666669845581,
+                    47.666666666666664,
+                    40.766666650772095,
+                    38.43333331743876,
+                    42,
+                    41.333333333333336
+                  ],
+                  "iterationsPerSample": 3
+                },
+                "current": {
+                  "medianMs": 41.5,
+                  "samplesMs": [
+                    41.766666650772095,
+                    51.03333330154419,
+                    42.96666669845581,
+                    38.733333349227905,
+                    41.5,
+                    40.700000047683716,
+                    40.59999998410543
+                  ],
+                  "iterationsPerSample": 3
+                }
+              }
+            },
+            {
+              "id": "dexie-min",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 96272,
+              "sourceEntries": 917,
+              "outputBytes": 96272,
+              "bufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 96272,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.2893175074183976,
+                  "samplesMs": [
+                    0.2884272998447588,
+                    0.2893175074183976,
+                    0.2958456974708716,
+                    0.2857566764163688,
+                    0.3154302669208198,
+                    0.28456973322067486,
+                    0.2952522255192878
+                  ],
+                  "iterationsPerSample": 337
+                },
+                "current": {
+                  "medianMs": 0.30319488848360204,
+                  "samplesMs": [
+                    0.30287539920867823,
+                    0.33226837060702874,
+                    0.2939297124600639,
+                    0.30319488848360204,
+                    0.3297124602162419,
+                    0.32172523976895756,
+                    0.30287539920867823
+                  ],
+                  "iterationsPerSample": 313
+                }
+              }
+            },
+            {
+              "id": "dexie-debug",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 275423,
+              "sourceEntries": 968,
+              "outputBytes": 321710,
+              "bufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 48937,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 48937,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 114.5,
+                  "samplesMs": [
+                    114.79999995231628,
+                    116.90000009536743,
+                    111.20000004768372,
+                    122.5,
+                    101.5,
+                    103.09999990463257,
+                    114.5
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 50.550000071525574,
+                  "samplesMs": [
+                    55.64999997615814,
+                    70.39999997615814,
+                    50.550000071525574,
+                    48.949999928474426,
+                    47.25,
+                    47.300000071525574,
+                    61.049999952316284
+                  ],
+                  "iterationsPerSample": 2
+                },
+                "current": {
+                  "medianMs": 47.050000071525574,
+                  "samplesMs": [
+                    63.15000009536743,
+                    60.049999952316284,
+                    46.449999928474426,
+                    46.89999997615814,
+                    47.050000071525574,
+                    45.5,
+                    56.64999997615814
+                  ],
+                  "iterationsPerSample": 2
+                }
+              }
+            },
+            {
+              "id": "dexie-debug",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 275423,
+              "sourceEntries": 968,
+              "outputBytes": 275423,
+              "bufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 275423,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.8103999996185303,
+                  "samplesMs": [
+                    0.796,
+                    0.8,
+                    0.82,
+                    0.8576000003814698,
+                    0.8103999996185303,
+                    0.8016000003814697,
+                    0.9416000003814697
+                  ],
+                  "iterationsPerSample": 125
+                },
+                "current": {
+                  "medianMs": 0.8297520649334615,
+                  "samplesMs": [
+                    0.9123966950030367,
+                    0.8752066123584086,
+                    0.8157024797329233,
+                    0.8297520649334615,
+                    0.9586776859504132,
+                    0.8090909098790697,
+                    0.8099173553719008
+                  ],
+                  "iterationsPerSample": 121
+                }
+              }
+            },
+            {
+              "id": "acorn-module",
+              "kind": "library",
+              "operation": "rewrite",
+              "units": 226577,
+              "sourceEntries": 347,
+              "outputBytes": 285880,
+              "bufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 68083,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 0,
+                "utf16Uploads": 1
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 68083,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 74.40000009536743,
+                  "samplesMs": [
+                    82.09999990463257,
+                    76.79999995231628,
+                    74.30000019073486,
+                    76.5,
+                    74.20000004768372,
+                    73,
+                    74.40000009536743
+                  ],
+                  "iterationsPerSample": 1
+                },
+                "previous": {
+                  "medianMs": 37.53333338101705,
+                  "samplesMs": [
+                    41.233333349227905,
+                    39.59999998410543,
+                    40.399999936421715,
+                    36.833333333333336,
+                    37.53333338101705,
+                    37.09999998410543,
+                    35.86666671435038
+                  ],
+                  "iterationsPerSample": 3
+                },
+                "current": {
+                  "medianMs": 38.96666669845581,
+                  "samplesMs": [
+                    40.43333331743876,
+                    42.633333365122475,
+                    38.96666669845581,
+                    37.133333365122475,
+                    41.06666660308838,
+                    37.46666661898295,
+                    36.96666661898295
+                  ],
+                  "iterationsPerSample": 3
+                }
+              }
+            },
+            {
+              "id": "acorn-module",
+              "kind": "library",
+              "operation": "source-upload",
+              "units": 226577,
+              "sourceEntries": 347,
+              "outputBytes": 226605,
+              "bufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 0,
+                "utf16Uploads": 1
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 226577,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 1.008910892033341,
+                  "samplesMs": [
+                    1.0108910905252588,
+                    1.0584158401678103,
+                    1.2178217821782178,
+                    1.008910892033341,
+                    0.9831683163595671,
+                    0.9772277232443932,
+                    0.9772277232443932
+                  ],
+                  "iterationsPerSample": 101
+                },
+                "current": {
+                  "medianMs": 1.02233009662443,
+                  "samplesMs": [
+                    1.02233009662443,
+                    1.0669902921880332,
+                    1.035922330560036,
+                    1.2601941742943328,
+                    1.0009708728605105,
+                    0.9699029135472567,
+                    1.0048543689320388
+                  ],
+                  "iterationsPerSample": 103
+                }
+              }
+            },
+            {
+              "id": "small-handler",
+              "kind": "synthetic",
+              "operation": "rewrite",
+              "units": 75,
+              "sourceEntries": 2,
+              "outputBytes": 214,
+              "bufferProbe": {
+                "sourceUnits": 75,
+                "replacementUnits": 101,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 0,
+                "utf16Uploads": 1
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 75,
+                "replacementUnits": 101,
+                "renders": 1,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 0.06213282244720069,
+                  "samplesMs": [
+                    0.06194125159642401,
+                    0.06187739469691407,
+                    0.06277139220353439,
+                    0.06379310335692774,
+                    0.06213282244720069,
+                    0.06411238831121803,
+                    0.06187739454466721
+                  ],
+                  "iterationsPerSample": 1566
+                },
+                "previous": {
+                  "medianMs": 0.03620605473406613,
+                  "samplesMs": [
+                    0.0389404296875,
+                    0.03862304688664153,
+                    0.036596679710783064,
+                    0.03620605473406613,
+                    0.035888671875,
+                    0.03569335932843387,
+                    0.0356689453474246
+                  ],
+                  "iterationsPerSample": 4096
+                },
+                "current": {
+                  "medianMs": 0.03645019530085847,
+                  "samplesMs": [
+                    0.038818359375,
+                    0.0387939452775754,
+                    0.0374755859375,
+                    0.03645019530085847,
+                    0.03605957032414153,
+                    0.0355224609375,
+                    0.035498046898283064
+                  ],
+                  "iterationsPerSample": 4096
+                }
+              }
+            },
+            {
+              "id": "large-eval",
+              "kind": "synthetic",
+              "operation": "rewrite",
+              "units": 151206,
+              "sourceEntries": 16,
+              "outputBytes": 634978,
+              "bufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 25461,
+                "renders": 33,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 32,
+                "generatedUnits": 944468,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 25461,
+                "renders": 33,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 32,
+                "generatedUnits": 944468
+              },
+              "timing": {
+                "js": {
+                  "medianMs": 3.251612901687622,
+                  "samplesMs": [
+                    3.061290317966092,
+                    3.8129032196537143,
+                    3.2612903195042766,
+                    3.187096772655364,
+                    3.9870967711171796,
+                    3.183870961589198,
+                    3.251612901687622
+                  ],
+                  "iterationsPerSample": 31
+                },
+                "previous": {
+                  "medianMs": 7.435714295932224,
+                  "samplesMs": [
+                    6.821428571428571,
+                    6.757142850330898,
+                    7.514285717691694,
+                    7.471428581646511,
+                    7.492857149669102,
+                    7.435714295932224,
+                    7.25
+                  ],
+                  "iterationsPerSample": 14
+                },
+                "current": {
+                  "medianMs": 7.464285714285714,
+                  "samplesMs": [
+                    6.77142858505249,
+                    10.028571435383387,
+                    7.221428581646511,
+                    7.528571418353489,
+                    9.214285714285714,
+                    7.464285714285714,
+                    7.121428574834551
+                  ],
+                  "iterationsPerSample": 14
+                }
+              }
+            },
+            {
+              "id": "large-eval",
+              "kind": "synthetic",
+              "operation": "source-upload",
+              "units": 151206,
+              "sourceEntries": 16,
+              "outputBytes": 151206,
+              "bufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0,
+                "asciiUploads": 1,
+                "utf16Uploads": 0
+              },
+              "previousBufferProbe": {
+                "sourceUnits": 151206,
+                "replacementUnits": 0,
+                "renders": 0,
+                "opened": 1,
+                "closed": 1,
+                "generatedEvals": 0,
+                "generatedUnits": 0
+              },
+              "timing": {
+                "previous": {
+                  "medianMs": 0.4480392161537619,
+                  "samplesMs": [
+                    0.48872549042982216,
+                    0.43137254901960786,
+                    0.4446078433709986,
+                    0.6078431372549019,
+                    0.4431372553694482,
+                    0.4480392161537619,
+                    0.4514705877678067
+                  ],
+                  "iterationsPerSample": 204
+                },
+                "current": {
+                  "medianMs": 0.45539906103286387,
+                  "samplesMs": [
+                    0.5009389673600174,
+                    0.45586854415320455,
+                    0.4431924875913092,
+                    0.45539906103286387,
+                    0.44929577487175454,
+                    0.453521126312829,
+                    0.48826291079812206
+                  ],
+                  "iterationsPerSample": 213
+                }
+              }
+            }
+          ],
+          "sink": -858395412,
+          "status": {
+            "js": {
+              "ready": false,
+              "busy": false,
+              "memory_bytes": 0,
+              "calls": {
+                "scan": 0,
+                "prepare": 0,
+                "restore": 0,
+                "restoreParts": 0,
+                "apply": 0,
+                "srcset": 0,
+                "applySrcset": 0,
+                "scopes": 0,
+                "astIndex": 0,
+                "sourceEntries": 0,
+                "javascript": 0,
+                "javascriptEval": 0,
+                "javascriptBegin": 0,
+                "javascriptUpdate": 0,
+                "javascriptClose": 0
+              },
+              "minimum_units": 4096,
+              "minimum_resources": 64
+            },
+            "previous": {
+              "ready": true,
+              "busy": false,
+              "memory_bytes": 11468800,
+              "calls": {
+                "scan": 0,
+                "prepare": 0,
+                "restore": 0,
+                "restoreParts": 0,
+                "apply": 0,
+                "srcset": 0,
+                "applySrcset": 0,
+                "scopes": 33097,
+                "astIndex": 33097,
+                "sourceEntries": 33097,
+                "javascript": 33097,
+                "javascriptEval": 4640,
+                "javascriptBegin": 11258,
+                "javascriptUpdate": 33097,
+                "javascriptClose": 44355
+              },
+              "javascript_buffers": {
+                "opened": 44355,
+                "closed": 44355,
+                "active": 0,
+                "source_units": 1503774266,
+                "replacement_units": 15133097,
+                "renders": 37737,
+                "generated_evals": 4640,
+                "generated_units": 136947860
+              },
+              "text_uploads": {
+                "ascii": 10549,
+                "utf16": 33806,
+                "ascii_units": 1269527270,
+                "utf16_units": 234246996,
+                "minimum_units": 65536
+              },
+              "minimum_units": 4096,
+              "minimum_resources": 64
+            },
+            "current": {
+              "ready": true,
+              "busy": false,
+              "memory_bytes": 11468800,
+              "calls": {
+                "scan": 0,
+                "prepare": 0,
+                "restore": 0,
+                "restoreParts": 0,
+                "apply": 0,
+                "srcset": 0,
+                "applySrcset": 0,
+                "scopes": 33097,
+                "astIndex": 33097,
+                "sourceEntries": 33097,
+                "javascript": 33097,
+                "javascriptEval": 4640,
+                "javascriptBegin": 11519,
+                "javascriptUpdate": 33097,
+                "javascriptClose": 44616
+              },
+              "javascript_buffers": {
+                "opened": 44616,
+                "closed": 44616,
+                "active": 0,
+                "source_units": 1521411448,
+                "replacement_units": 15133097,
+                "renders": 37737,
+                "generated_evals": 4640,
+                "generated_units": 136947860
+              },
+              "text_uploads": {
+                "ascii": 10797,
+                "utf16": 33819,
+                "ascii_units": 1284218951,
+                "utf16_units": 237192497,
+                "minimum_units": 65536
+              },
+              "minimum_units": 4096,
+              "minimum_resources": 64
+            }
+          },
+          "initializationMs": {
+            "previous": 4,
+            "current": 1.4000000953674316
+          },
+          "inputSha256": [
+            "19bc8ddbce7b35030add3a26c43a33066990554359d5b83748694315e580e409",
+            "cb8f25adfa9df62e466ab2ce0c1d7c06cfc0dd2651256b2b022ccd923bfc9a1a",
+            "5245aa68d9f410c4b20030b1fbdca370f2cdb61d24c2494d56c7da541334eda3",
+            "402f6759c744ea2ca501c1dc4ded8b1c54c9066cc7a741837057dcb68bc64c93",
+            "f31088e69a588054baa75c1b9d38793dbbd1f551a4a5946adf7b2ff3d7712757",
+            "e4706274da0ee4a2ba2dddd99f4271c60106443ab287cc59bfa4dc27cb979e3a"
+          ]
+        }
+      ],
+      "version": "159.0.8154.6"
+    }
+  },
+  "summary": {
+    "firefox": {
+      "rows": [
+        {
+          "id": "axios-min",
+          "kind": "library",
+          "operation": "rewrite",
+          "medianMs": {
+            "js": 88,
+            "previous": 42.25,
+            "current": 43.5
+          },
+          "jsToCurrent": 2.022857885020227,
+          "previousToCurrent": 0.9708391914381,
+          "perTrialSpeedup": [
+            {
+              "js": 2.045977011494253,
+              "previous": 0.9425287356321839
+            },
+            {
+              "js": 2,
+              "previous": 1
+            }
+          ]
+        },
+        {
+          "id": "axios-min",
+          "kind": "library",
+          "operation": "source-upload",
+          "medianMs": {
+            "previous": 0.10459707201436819,
+            "current": 0.11028523084360647
+          },
+          "previousToCurrent": 0.9514280471141833,
+          "perTrialSpeedup": [
+            {
+              "previous": 0.8807947019867549
+            },
+            {
+              "previous": 1.027725674091442
+            }
+          ]
+        },
+        {
+          "id": "dexie-min",
+          "kind": "library",
+          "operation": "rewrite",
+          "medianMs": {
+            "js": 121.5,
+            "previous": 60.75,
+            "current": 59.5
+          },
+          "jsToCurrent": 2.0412645301023957,
+          "previousToCurrent": 1.0182062281877906,
+          "perTrialSpeedup": [
+            {
+              "js": 1.9180327868852458,
+              "previous": 0.9180327868852459
+            },
+            {
+              "js": 2.1724137931034484,
+              "previous": 1.1293103448275863
+            }
+          ]
+        },
+        {
+          "id": "dexie-min",
+          "kind": "library",
+          "operation": "source-upload",
+          "medianMs": {
+            "previous": 0.12770300511508953,
+            "current": 0.12668472858458069
+          },
+          "previousToCurrent": 1.007995212535045,
+          "perTrialSpeedup": [
+            {
+              "previous": 0.9899415887850467
+            },
+            {
+              "previous": 1.0263780812972736
+            }
+          ]
+        },
+        {
+          "id": "dexie-debug",
+          "kind": "library",
+          "operation": "rewrite",
+          "medianMs": {
+            "js": 142.5,
+            "previous": 76.5,
+            "current": 70.5
+          },
+          "jsToCurrent": 2.0213149892370277,
+          "previousToCurrent": 1.0851104960935518,
+          "perTrialSpeedup": [
+            {
+              "js": 2.0285714285714285,
+              "previous": 1.1
+            },
+            {
+              "js": 2.0140845070422535,
+              "previous": 1.0704225352112675
+            }
+          ]
+        },
+        {
+          "id": "dexie-debug",
+          "kind": "library",
+          "operation": "source-upload",
+          "medianMs": {
+            "previous": 0.37818599311136625,
+            "current": 0.3753874814848749
+          },
+          "previousToCurrent": 1.0025964312972362,
+          "perTrialSpeedup": [
+            {
+              "previous": 0.937004048582996
+            },
+            {
+              "previous": 1.0727804277581166
+            }
+          ]
+        },
+        {
+          "id": "acorn-module",
+          "kind": "library",
+          "operation": "rewrite",
+          "medianMs": {
+            "js": 109,
+            "previous": 68.5,
+            "current": 67.5
+          },
+          "jsToCurrent": 1.6147911576670584,
+          "previousToCurrent": 1.013517072817232,
+          "perTrialSpeedup": [
+            {
+              "js": 1.6119402985074627,
+              "previous": 0.9701492537313433
+            },
+            {
+              "js": 1.6176470588235294,
+              "previous": 1.0588235294117647
+            }
+          ]
+        },
+        {
+          "id": "acorn-module",
+          "kind": "library",
+          "operation": "source-upload",
+          "medianMs": {
+            "previous": 0.5904191616766468,
+            "current": 0.5873676376061436
+          },
+          "previousToCurrent": 1.0051061164792185,
+          "perTrialSpeedup": [
+            {
+              "previous": 0.9981396430440092
+            },
+            {
+              "previous": 1.012121212121212
+            }
+          ]
+        },
+        {
+          "id": "small-handler",
+          "kind": "synthetic",
+          "operation": "rewrite",
+          "medianMs": {
+            "js": 0.09210157651279147,
+            "previous": 0.06416982812277144,
+            "current": 0.06549983379251673
+          },
+          "jsToCurrent": 1.4074824226651443,
+          "previousToCurrent": 0.9803557181757805,
+          "perTrialSpeedup": [
+            {
+              "js": 1.476191812865497,
+              "previous": 1.0493816686788264
+            },
+            {
+              "js": 1.3419711129991503,
+              "previous": 0.9158701384311141
+            }
+          ]
+        },
+        {
+          "id": "large-eval",
+          "kind": "synthetic",
+          "operation": "rewrite",
+          "medianMs": {
+            "js": 5.519444444444445,
+            "previous": 7.269230769230769,
+            "current": 7.192307692307692
+          },
+          "jsToCurrent": 0.7672934210583925,
+          "previousToCurrent": 1.0091118055773634,
+          "perTrialSpeedup": [
+            {
+              "js": 0.7983695652173913,
+              "previous": 1.0869565217391306
+            },
+            {
+              "js": 0.7374269005847954,
+              "previous": 0.9368421052631579
+            }
+          ]
+        },
+        {
+          "id": "large-eval",
+          "kind": "synthetic",
+          "operation": "source-upload",
+          "medianMs": {
+            "previous": 0.19670244235436893,
+            "current": 0.1981141137295082
+          },
+          "previousToCurrent": 0.9929041171526009,
+          "perTrialSpeedup": [
+            {
+              "previous": 0.991635101010101
+            },
+            {
+              "previous": 0.9941747572815534
+            }
+          ]
+        }
+      ],
+      "libraryGeometricMeanSpeedup": {
+        "jsToCurrent": 1.9160363995456076,
+        "previousToCurrent": 1.0211088037101201
+      }
+    },
+    "chromium": {
+      "rows": [
+        {
+          "id": "axios-min",
+          "kind": "library",
+          "operation": "rewrite",
+          "medianMs": {
+            "js": 69.89999997615814,
+            "previous": 30.229166666666664,
+            "current": 30.249999960263573
+          },
+          "jsToCurrent": 2.3105298727753096,
+          "previousToCurrent": 0.9992803744818441,
+          "perTrialSpeedup": [
+            {
+              "js": 2.2951002255288424,
+              "previous": 1.0231069047748946
+            },
+            {
+              "js": 2.3260632514455732,
+              "previous": 0.9760087261304131
+            }
+          ]
+        },
+        {
+          "id": "axios-min",
+          "kind": "library",
+          "operation": "source-upload",
+          "medianMs": {
+            "previous": 0.23382586489269036,
+            "current": 0.23481480660840287
+          },
+          "previousToCurrent": 0.995427956862574,
+          "perTrialSpeedup": [
+            {
+              "previous": 0.9280572278413853
+            },
+            {
+              "previous": 1.0676893488651862
+            }
+          ]
+        },
+        {
+          "id": "dexie-min",
+          "kind": "library",
+          "operation": "rewrite",
+          "medianMs": {
+            "js": 98.25,
+            "previous": 42.33333333333333,
+            "current": 41.32499998807907
+          },
+          "jsToCurrent": 2.377427805153791,
+          "previousToCurrent": 1.0243775090675642,
+          "perTrialSpeedup": [
+            {
+              "js": 2.3669501859489652,
+              "previous": 1.036857027737236
+            },
+            {
+              "js": 2.387951804930905,
+              "previous": 1.0120481927710843
+            }
+          ]
+        },
+        {
+          "id": "dexie-min",
+          "kind": "library",
+          "operation": "source-upload",
+          "medianMs": {
+            "previous": 0.29188097593142104,
+            "current": 0.29719403515089193
+          },
+          "previousToCurrent": 0.9822849747828759,
+          "perTrialSpeedup": [
+            {
+              "previous": 1.0111653116531165
+            },
+            {
+              "previous": 0.9542295019068076
+            }
+          ]
+        },
+        {
+          "id": "dexie-debug",
+          "kind": "library",
+          "operation": "rewrite",
+          "medianMs": {
+            "js": 109.25,
+            "previous": 49.44999998807907,
+            "current": 46.97500002384186
+          },
+          "jsToCurrent": 2.323021223098879,
+          "previousToCurrent": 1.0524284593565612,
+          "perTrialSpeedup": [
+            {
+              "js": 2.217484009656054,
+              "previous": 1.0309168428403315
+            },
+            {
+              "js": 2.4335812927935536,
+              "previous": 1.0743889478146502
+            }
+          ]
+        },
+        {
+          "id": "dexie-debug",
+          "kind": "library",
+          "operation": "source-upload",
+          "medianMs": {
+            "previous": 0.8051999994338028,
+            "current": 0.8185345698274415
+          },
+          "previousToCurrent": 0.9837810879229218,
+          "perTrialSpeedup": [
+            {
+              "previous": 0.9909365530577051
+            },
+            {
+              "previous": 0.9766772917684957
+            }
+          ]
+        },
+        {
+          "id": "acorn-module",
+          "kind": "library",
+          "operation": "rewrite",
+          "medianMs": {
+            "js": 76.90000009536743,
+            "previous": 39.56666670242946,
+            "current": 39.733333349227905
+          },
+          "jsToCurrent": 1.934739861452862,
+          "previousToCurrent": 0.9946747503869646,
+          "perTrialSpeedup": [
+            {
+              "js": 1.9604938295152452,
+              "previous": 1.0271604944158483
+            },
+            {
+              "js": 1.9093242096151835,
+              "previous": 0.9632164247321786
+            }
+          ]
+        },
+        {
+          "id": "acorn-module",
+          "kind": "library",
+          "operation": "source-upload",
+          "medianMs": {
+            "previous": 1.009047283237933,
+            "current": 1.012743995429669
+          },
+          "previousToCurrent": 0.9963944338347924,
+          "perTrialSpeedup": [
+            {
+              "previous": 1.006006811332739
+            },
+            {
+              "previous": 0.9868739024358207
+            }
+          ]
+        },
+        {
+          "id": "small-handler",
+          "kind": "synthetic",
+          "operation": "rewrite",
+          "medianMs": {
+            "js": 0.062256430417458306,
+            "previous": 0.03637695315410383,
+            "current": 0.0363647460762877
+          },
+          "jsToCurrent": 1.7120009431970462,
+          "previousToCurrent": 1.000327406739136,
+          "perTrialSpeedup": [
+            {
+              "js": 1.7194390134593736,
+              "previous": 1.0074024235784462
+            },
+            {
+              "js": 1.7045950490623942,
+              "previous": 0.9933020779510998
+            }
+          ]
+        },
+        {
+          "id": "large-eval",
+          "kind": "synthetic",
+          "operation": "rewrite",
+          "medianMs": {
+            "js": 3.3274731198946634,
+            "previous": 7.849675334119178,
+            "current": 7.432142853736877
+          },
+          "jsToCurrent": 0.4476016470810987,
+          "previousToCurrent": 1.05471946104725,
+          "perTrialSpeedup": [
+            {
+              "js": 0.45990991097764766,
+              "previous": 1.1167076189071754
+            },
+            {
+              "js": 0.43562278108733693,
+              "previous": 0.9961722501727381
+            }
+          ]
+        },
+        {
+          "id": "large-eval",
+          "kind": "synthetic",
+          "operation": "source-upload",
+          "medianMs": {
+            "previous": 0.46698835857358634,
+            "current": 0.47969953039722263
+          },
+          "previousToCurrent": 0.9739505088101454,
+          "perTrialSpeedup": [
+            {
+              "previous": 0.9641617087763589
+            },
+            {
+              "previous": 0.9838386911417658
+            }
+          ]
+        }
+      ],
+      "libraryGeometricMeanSpeedup": {
+        "jsToCurrent": 2.2290698137173783,
+        "previousToCurrent": 1.0174317063762135
+      }
+    }
+  },
+  "selection": {
+    "inputs": [
+      "axios-min",
+      "dexie-min",
+      "dexie-debug",
+      "acorn-module",
+      "small-handler",
+      "large-eval"
+    ],
+    "operations": [
+      "rewrite",
+      "source-upload"
+    ],
+    "note": "Same harness as bench/native-javascript-runtime.mjs, restricted to these inputs and operations, with 100 ms target batches instead of 200 ms."
+  }
+}
