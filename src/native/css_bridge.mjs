@@ -2,6 +2,20 @@ import {scope_bridge} from './scope_bridge.mjs';
 // UTF-16 preserves JS offsets, BOMs and lone surrogates without URL re-encoding.
 export async function create_css_bridge(bytes) {
   let wasm, supports, callback_error;
+  const encoder=typeof TextEncoder==='function'?new TextEncoder():null,nonAscii=/[^\x00-\x7f]/;
+  const uploads={ascii:0,utf16:0,ascii_units:0,utf16_units:0};
+  function write_text(pointer,source){
+    if(source.length>=4096&&encoder?.encodeInto&&!nonAscii.test(source)){
+      const input=wasm.reserve_text_bytes(source.length);
+      const encoded=encoder.encodeInto(source,new Uint8Array(wasm.memory.buffer,input,source.length));
+      if(encoded.read===source.length&&encoded.written===source.length&&wasm.widen_ascii(pointer,source.length)){
+        uploads.ascii++;uploads.ascii_units+=source.length;return;
+      }
+    }
+    const units=new Uint16Array(wasm.memory.buffer,pointer,source.length);
+    for(let i=0;i<source.length;i++)units[i]=source.charCodeAt(i);
+    uploads.utf16++;uploads.utf16_units+=source.length;
+  }
   const decoder=new TextDecoder('utf-16le',{fatal:true,ignoreBOM:true});
   function text(pointer,length){
     if(length>=128){try{return decoder.decode(new Uint8Array(wasm.memory.buffer,pointer,length*2));}catch{}}
@@ -19,8 +33,8 @@ export async function create_css_bridge(bytes) {
   function write(source,strings=[],supported=[]){
     const size=source.length+strings.reduce((sum,value)=>sum+value.length,0);
     const pointer=wasm.reserve_input(size),metadata=wasm.reserve_edits(strings.length);
+    write_text(pointer,source);
     const units=new Uint16Array(wasm.memory.buffer,pointer,size),view=new DataView(wasm.memory.buffer);
-    for(let i=0;i<source.length;i++)units[i]=source.charCodeAt(i);
     let offset=source.length;
     for(let i=0;i<strings.length;i++){
       const at=metadata+i*24,value=strings[i];
@@ -45,8 +59,7 @@ export async function create_css_bridge(bytes) {
   function openJavascript(source){
     if(typeof source!=='string')return null;
     const result=wasm.open_javascript(source.length),header=new Uint32Array(wasm.memory.buffer,result,2);
-    const handle=header[0],pointer=header[1],units=new Uint16Array(wasm.memory.buffer,pointer,source.length);
-    for(let i=0;i<source.length;i++)units[i]=source.charCodeAt(i);
+    const handle=header[0],pointer=header[1];write_text(pointer,source);
     javascript.opened++;javascript.active++;javascript.source_units+=source.length;
     let closed=false;
     function update(edits,replace=false,start=0,end=0){
@@ -92,9 +105,10 @@ export async function create_css_bridge(bytes) {
       close(){if(!closed){wasm.close_javascript(handle);closed=true;javascript.closed++;javascript.active--;}}
     };
   }
-  const readScopes=scope_bridge(wasm);
+  const readScopes=scope_bridge(wasm,write_text);
   return {
     javascript_stats:()=>({...javascript}),
+    text_stats:()=>({...uploads}),
     openJavascript,
     scopes(ast,targets,module,strict,source,sources,retain=false){
       const script=retain&&sources?openJavascript(source):null;

@@ -4,7 +4,7 @@ const minimum_units=4096;
 const minimum_resources=64;
 let bridge,initializing,busy=false,failure,pending_closes=[];
 const calls={scan:0,prepare:0,restore:0,restoreParts:0,apply:0,srcset:0,applySrcset:0,scopes:0,astIndex:0,sourceEntries:0,javascript:0,javascriptEval:0,javascriptBegin:0,javascriptUpdate:0,javascriptClose:0};
-export const native_css_status=()=>({ready:!!bridge,busy,failure,memory_bytes:bridge?.memory_bytes()||0,calls:{...calls},javascript_buffers:bridge?.javascript_stats(),minimum_units,minimum_resources});
+export const native_css_status=()=>({ready:!!bridge,busy,failure,memory_bytes:bridge?.memory_bytes()||0,calls:{...calls},javascript_buffers:bridge?.javascript_stats(),text_uploads:bridge?.text_stats(),minimum_units,minimum_resources});
 export const native_css_ready=()=>initializing||Promise.resolve(false);
 export function initialize_native_css(bytes){
   if(initializing)return initializing;

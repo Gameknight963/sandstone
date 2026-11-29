@@ -1,5 +1,6 @@
 // Pure rewriting passes. Browser APIs and networking remain JS.
 #include "css.cpp"
+#include "../text.cpp"
 #include "../javascript/scopes.cpp"
 #include <unordered_map>
 

@@ -1,5 +1,7 @@
 [
   "_reserve_input",
+  "_reserve_text_bytes",
+  "_widen_ascii",
   "_scan_css",
   "_prepare_css",
   "_reserve_edits",

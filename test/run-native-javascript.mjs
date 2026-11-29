@@ -46,6 +46,20 @@ for(const [name,engine]of Object.entries(engines).filter(([name])=>!process.env.
     // Chromium semantics. The Annex B matrix exercises Function on both engines.
     if(name==='chromium')await check('constructors',()=>constructors(page));
     await check('function sources',()=>sources(page));
+    await check('source text uploads',async()=>{
+      const ascii='source-'.repeat(1024),unicode='世界😀\ud800\0\ufeff';
+      const scripts=[`window.uploadResult={ascii:${JSON.stringify(ascii)}};`,`window.uploadResult.unicode=${JSON.stringify(unicode)};/*${'世界😀'.repeat(2048)}*/`];
+      const result=await page.evaluate(async scripts=>{
+        const address='https://native-text.test/';
+        main_frame.special_pages[address]='<!doctype html>'+scripts.map(source=>'<script>'+source+'<\/script>').join('');
+        await main_frame.navigate_to(address);
+        return JSON.parse(await main_frame.eval_js('JSON.stringify({value:window.uploadResult,status:sandstone_frame.native_css_status()})'));
+      },scripts);
+      assert.deepEqual(result.value,{ascii,unicode});
+      assert.equal(result.status.ready,!blocked);
+      if(!blocked){assert.ok(result.status.text_uploads.ascii_units>=scripts[0].length);assert.ok(result.status.text_uploads.utf16_units>=scripts[1].length);}
+      return ['Large ASCII source uses C++ widening; Unicode, astral and lone-surrogate values retain exact text'];
+    });
     await check('worker scopes',()=>workers(page));
     await check('worker callback loaders',()=>verifyWorkerLoaders(page));
     await check('worker Promise loaders',()=>verifyPromiseWorkerLoaders(page));
