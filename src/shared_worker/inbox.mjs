@@ -27,7 +27,8 @@ export class ActorInbox{
         if(event.ports.length){const reason=new DOMException('An actor greeting cannot transfer ports','DataCloneError');discard(event,reason);this.close(reason);return;}
         this.hello=Object.freeze({instance:value.instance,phase:value.phase});this.resolve(this.hello);return;
       }
-      this.queue.push({type:event.type,data:event.data,ports:[...event.ports]});
+      const packet={type:event.type,data:event.data,ports:[...event.ports]};
+      if(this.handler)this.handler(packet);else this.queue.push(packet);
     };
     this.abort=()=>this.close(signal.reason);
     port.addEventListener('message',this.receive);port.addEventListener('messageerror',this.receive);port.start();
@@ -35,6 +36,10 @@ export class ActorInbox{
   }
   detach(){
     this.port.removeEventListener('message',this.receive);this.port.removeEventListener('messageerror',this.receive);this.signal?.removeEventListener('abort',this.abort);
+  }
+  listen(handler){
+    if(this.closed||this.handed||!this.hello||this.handler||typeof handler!=='function')throw new DOMException('Actor control port is unavailable','InvalidStateError');
+    this.handler=handler;const queued=this.queue;this.queue=[];for(const event of queued)handler(event);
   }
   bridge(peer,options={}){
     if(this.closed||this.handed||!this.hello)throw new DOMException('Actor port is not available for handoff','InvalidStateError');

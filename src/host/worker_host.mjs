@@ -13,6 +13,7 @@ import {prepare_worker_scripts} from './worker_scripts.mjs';
 // Only its bound port can address this context; document/navigation procedures
 // and further port attachment are unavailable to the remote worker.
 export class WorkerServiceHost {
+  resources=new EventTarget();
   #source;
   #creator;
   #frame;
@@ -28,6 +29,7 @@ export class WorkerServiceHost {
     const broadcast_origin=origin==='null'?'opaque:'+id:origin,referrer_url=script.protocol==='blob:'?script.href:undefined;
     const request_url=script.protocol==='blob:'?origin+'/':undefined;
     const frame={id,root_id:rootId,parent_id:rootId,parent_context:rootContext,worker:true,url:script,origin,broadcast_origin,request_url,referrer_url,retained_cross_site:!!cross_site,cookie_policy,cookie_authority};
+    frame.worker_resource=(kind,id)=>this.resources.dispatchEvent(new MessageEvent('complete',{data:{kind,id}}));
     const token=beacons.register(id,{url:document_request_url(frame),referrer_url,top_url:top.href,root_id:rootId,frame_id:id,broadcast_origin,cross_site:!!cross_site,referrerPolicy:referrer_policy,cookieAuthority:cookie_authority});
     frame.document_context=token;
     this.id=id;this.rootId=rootId;this.port=port;

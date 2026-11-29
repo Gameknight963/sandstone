@@ -11,6 +11,7 @@ import {crypto_service} from './crypto.mjs';
 import {PortRelay} from './port_relay.mjs';
 import {SharedWorkerOwners} from '../shared_worker/owners.mjs';
 import {actor_profile} from '../shared_worker/bootstrap.mjs';
+import {SharedActorCoordinator} from '../shared_worker/coordinator.mjs';
 
 // This bundle runs only in a trusted host-origin worker. Authored JavaScript
 // belongs in a separate opaque runtime, connected through WorkerServiceHost.
@@ -19,8 +20,21 @@ const hosts=new Map(),providers=new PolicyProviders();
 const cookie_policy=new CookiePolicyBridge((message,options)=>providers.request(message,options));
 const identity=create_bootstrap_nonce();
 const actorTargets=new Map();
-const actors=new SharedWorkerOwners({createProfile:(_,initialization)=>initialization?.native_url?{url:initialization.native_url}:actor_profile(),onUIClosed:id=>actorTargets.delete(id),onError:error=>{
+const actors=new SharedWorkerOwners({createProfile:(_,initialization)=>initialization?.native_url?{url:initialization.native_url}:actor_profile(),onUIClosed:id=>{actorTargets.delete(id);coordinator.closeUI(id);},onError:error=>{
   try{actorTargets.get(error.ui)?.postMessage({type:'actor-error',worker:error.actor,client:error.client,message:String(error.message||'Shared worker failed'),filename:String(error.filename||'')});}catch{}
+}});
+const coordinator=new SharedActorCoordinator({owners:actors,prepare:async(descriptor,input,{signal})=>{
+  const runtime=input?.runtime;if(typeof runtime!=='string'||!runtime)throw new TypeError('A trusted shared worker runtime is required');
+  const channel=new MessageChannel();let host;
+  try{
+    signal.throwIfAborted();host=new WorkerServiceHost({...input.context,url:descriptor.url,cookie_policy},channel.port1);
+    hosts.set(host.id,{host,bridges:new Map()});
+    const abort=()=>close(host.id);signal.addEventListener('abort',abort,{once:true});
+    const scripts=await host.prepare({...input.source,options:descriptor.options});signal.throwIfAborted();
+    return {runtime,port:channel.port2,resources:host.resources,profile:host.profile,options:{...host.profile,...scripts,runtime_src:runtime,sync_http:false},close(){signal.removeEventListener('abort',abort);close(host.id);}};
+  }catch(error){if(host)close(host.id);channel.port1.close();channel.port2.close();throw error;}
+},onError:(call,error)=>{
+  try{actorTargets.get(call.ui)?.postMessage({type:'actor-error',worker:call.record.id,client:call.client,connection:call.id,message:error.message,filename:call.record.prepared?.profile.url||''});}catch{}
 }});
 let websocket,ready,publication,publishedKey,ending=false;
 const owners=new Map();
@@ -28,7 +42,7 @@ const owners=new Map();
 function shutdown(){
   if(ending)return;ending=true;publication?.close();
   for(const watch of owners.values())watch.abort();owners.clear();
-  actors.close();for(const id of [...hosts.keys()])close(id);providers.close();globalThis.close();
+  coordinator.close();actors.close();for(const id of [...hosts.keys()])close(id);providers.close();globalThis.close();
 }
 
 function add_owner(lease){
@@ -88,9 +102,13 @@ globalThis.onconnect=event=>{
           if(!actorUI)throw new DOMException('Actor UI is not registered','InvalidStateError');
           const actor=await actors.acquire(actorUI.id,message.document,message.descriptor,message.initialization);
           port.postMessage({id:message.id,ok:true,value:{id:actor.id,profile:actor.profile,client:actor.client,created:actor.created}},[actor.port]);return;
+        }else if(message.op==='actor-connect'){
+          if(!actorUI)throw new DOMException('Actor UI is not registered','InvalidStateError');
+          if(event.ports.length!==1)throw new TypeError('A shared worker client port is required');
+          value=await coordinator.connect(actorUI.id,message.document,message.descriptor,message.initialization,event.ports[0]);
         }else if(message.op==='actor-release'){
           if(!actorUI)throw new DOMException('Actor UI is not registered','InvalidStateError');
-          value=actors.release(actorUI.id,message.document);
+          value=coordinator.release(actorUI.id,message.document);
         }else if(message.op==='actor-close'){
           value=actors.closeWorker(message.worker);
         }else if(message.op==='keys-store'){
