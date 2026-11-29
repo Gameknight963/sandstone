@@ -47,7 +47,7 @@ counts and active-session counts for regression checks.
 Performance results are in `native/javascript/PERFORMANCE.md`; older prototype
 results describe their own historical builds.
 
-ABI 4 also returns a reusable child/parent index and conservative eval-preparation,
+ABI 4 also returns a reusable child index and conservative eval-preparation,
 direct-eval, and worker-transport candidate lists from native AST analysis. The rewrite
 visitor follows those indexed edges, and preparation/discovery process only the
 candidates. This removes repeated `Object.entries` scans while retaining the JS
@@ -55,7 +55,8 @@ scope, option, `with`, and binding checks that decide whether to rewrite a call.
 All child names/order, including parser fallback and future unknown edge names,
 are retained. Returned arrays own their memory so nested rewrites and WASM
 growth cannot invalidate an earlier index. The JS backend keeps its tree walks.
-Worker-loader matching also reuses this index and visits only method/Promise
+Worker-loader matching also reuses this index and parent links retained by the
+bridge, and visits only method/Promise
 constructor candidates; its lexical binding and transport-shape checks stay JS.
 
 The frame initializes the embedded bytes alongside document preparation. There

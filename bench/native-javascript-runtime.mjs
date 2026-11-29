@@ -111,7 +111,7 @@ for(let inputIndex=0;inputIndex<inputs.length;inputIndex++){
   }
 }
 const status=Object.fromEntries(Object.entries(apis).map(([name,api])=>[name,api.native_css_status()]));
-for(const operation of ['scopes','sourceEntries','javascript'])if(!(status.current.calls[operation]>0))throw new Error('Missing native operation '+operation);
+for(const operation of ['scopes','astIndex','sourceEntries','javascript'])if(!(status.current.calls[operation]>0))throw new Error('Missing native operation '+operation);
 globalThis.result={results,sink,status,initializationMs,inputSha256};
 `;
 const scripts=Object.values(bundles).map(value=>'<script src="data:text/javascript;base64,'+value.toString('base64')+'"></script>').join('');
