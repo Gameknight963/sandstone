@@ -24,14 +24,29 @@ serializing an AST and rebuilding JS scope objects has a cost. Browser operation
 and the source rewrite visitor remain JS. The original JS scope pass is retained
 for initialization, unavailable WASM, reentrancy, and runtime failure.
 
+Function-source discovery shares that AST traversal. C++ returns the original
+function/class/method ranges and source-marker insertion positions, including
+ECMAScript whitespace and comments after a static method modifier. JS retains
+the source registry, nonce generation, and browser function-identity hooks.
+
+`native/javascript/edits.cpp` orders and applies source edits, preserving stable
+priority ties, insertions, overlapping ranges, and UTF-16 code units. The same
+renderer handles the final script, nested eval arguments, and Annex B loop
+initializers. Unsupported custom edit values retain JS coercion behavior through
+the fallback. Returned strings and tables are copied before shared scratch memory
+is reused; bridge views are acquired after native calls that can grow memory.
+ABI 2 adds source positions to the AST records and function-source output rows.
+This port also has no measured speedup claim; the existing JS edit-assembly
+prototype measurements remain historical results, not results for this build.
+
 The frame initializes the embedded bytes alongside document preparation. There
 is no additional request or file beside `example/bundled.html`, including when
 opened with `file://`. Workers do not initialize the CSS module. If compilation
 fails or WASM is unavailable, the JS implementation remains active. A native
 runtime failure retires that instance and falls back to JS. Reentrant CSS work
 from a supports callback uses JS; callback exceptions propagate once without
-being retried. Tiny CSS declarations and normal short `srcset` values remain JS;
-the experimental JavaScript source-edit ports are not enabled.
+being retried. Tiny CSS declarations and normal short `srcset` values remain JS.
+JavaScript source-edit assembly uses the shared native renderer when available.
 
 Each document owns its instance. Initial linear memory is 2 MiB with a 256 KiB
 stack; it grows on demand for large sheets. Growth is tested while retaining

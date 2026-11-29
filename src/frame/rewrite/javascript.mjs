@@ -3,6 +3,7 @@ import {function_source_entries} from './function_sources.mjs';
 import {static_module_type} from '../module_attributes.mjs';
 import {worker_loader_imports} from './worker_loaders.mjs';
 import {native_javascript_scopes} from '../../native/css.mjs';
+import {render_source_edits} from './source_edits.mjs';
 const terminated_nodes=new Set(['ExpressionStatement','VariableDeclaration','ReturnStatement','ThrowStatement','BreakStatement','ContinueStatement','DebuggerStatement','DoWhileStatement','PropertyDefinition','FieldDefinition']);
 
 class Scope {
@@ -41,7 +42,8 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
   const bindings = new WeakSet();
   const bindingScopes=new WeakMap(),withScopes=new WeakMap(),namedEvalDeclarations=new WeakSet();
   const names = new Set(globals.filter(name=>!evalContext?.locals?.includes(name)));
-  const edits = functionSources?functionSources.register(source,function_source_entries(ast,source)):[];
+  const nativeScopes=native_javascript_scopes(ast,names,module,!!evalContext?.strict,source,!!functionSources);
+  const edits = functionSources?functionSources.register(source,nativeScopes?.sourceEntries??function_source_entries(ast,source)):[];
   const functionBodies=new WeakSet(),legacyFunctions=[],globalFunctions=new Set(),globalVariables=new Set(),declarations=[],identifiers=new Set(),privateNames=new Set(evalContext?.privateNames);
   const strictBody=node=>Array.isArray(node?.body)&&node.body.some(statement=>statement.directive==='use strict');
   const functionScopes=new WeakMap();
@@ -141,7 +143,6 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
   const root=new Scope(null,"function");root.strict=module||!!evalContext?.strict||strictBody(ast);
   root.container=ast;
   if(evalContext?.declarationScope){root.evalScope=evalContext.declarationScope;root.evalScopeOptional=true;}
-  const nativeScopes=native_javascript_scopes(ast,names,module,!!evalContext?.strict);
   if(nativeScopes){
     const {nodes,strings,parents,scopes:records,info,bindings:bound,legacy,globals,declarations:declared}=nativeScopes;
     const environments=[null,root],kinds=['function','block','with'];
@@ -532,13 +533,7 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
     children(node, (child, childKey) => visit(child, node, childKey,inWith||node.type==='WithStatement'&&childKey==='body',withToken));
   }
   visit(ast,undefined,undefined,!!evalContext?.withToken,evalContext?.withToken||null);
-  const render=(start,end)=>{
-    let result='',offset=start;
-    for(const [from,to,text] of edits.filter(([from,to])=>from>=start&&to<=end).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||(a[3]||0)-(b[3]||0))){
-      if(from<offset)continue;result+=source.slice(offset,from)+text;offset=to;
-    }
-    return result+source.slice(offset,end);
-  };
+  const render=(start,end)=>render_source_edits(source,edits,[start,end]);
   // Finish inner calls first so argument rewrites survive the outer edit.
   // Only the selected branch evaluates arguments; a replaced eval keeps its
   // ordinary call path, while intrinsic eval retains the caller's environment.
@@ -563,24 +558,12 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
     edits.push([node.start,node.end,replacement]);
   }
   for(const {declaration,parent} of movedInitializers){
-    const init=declaration.init,parts=[];let offset=init.start;
-    for(const [start,end,text] of edits.filter(([start,end])=>start>=init.start&&end<=init.end).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||(a[3]||0)-(b[3]||0))){
-      if(start<offset)continue;parts.push(source.slice(offset,start),text);offset=end;
-    }
-    parts.push(source.slice(offset,init.end));
+    const init=declaration.init,initializer=render(init.start,init.end);
     const name=declaration.id.name,target=edits.find(([start,end])=>start===declaration.id.start&&end===declaration.id.end&&end>start)?.[2]||name;
-    edits.push([parent.right.start,parent.right.start,'('+target+'=({['+JSON.stringify(name)+']:('+parts.join('')+')})['+JSON.stringify(name)+'],']);
+    edits.push([parent.right.start,parent.right.start,'('+target+'=({['+JSON.stringify(name)+']:('+initializer+')})['+JSON.stringify(name)+'],']);
     edits.push([parent.right.end,parent.right.end,')']);
   }
-  edits.sort((a, b) => a[0] - b[0]||a[1]-b[1]||(a[3]||0)-(b[3]||0));
-  let output = "";
-  let offset = 0;
-  for (const [start, end, replacement] of edits) {
-    if (start < offset) continue;
-    output += source.slice(offset, start) + replacement;
-    offset = end;
-  }
-  output+=source.slice(offset);
+  let output=render_source_edits(source,edits);
   // Bundlers may derive their next asset URL from Error.stack. Give relocated
   // scripts their virtual filename while retaining an author's explicit label.
   if(sourceURL&&!named)output+='\n//# sourceURL='+String(sourceURL).replace(/[\r\n\u2028\u2029]/g,'')+'\n';

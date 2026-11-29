@@ -10,5 +10,6 @@
   "_scan_srcset",
   "_apply_srcset_urls",
   "_reserve_scope_nodes",
-  "_build_scopes"
+  "_build_scopes",
+  "_render_javascript"
 ]

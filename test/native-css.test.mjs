@@ -70,6 +70,21 @@ test('Native memory growth preserves input, returned strings and split-node edit
   assert.equal(core.restoreParts(parts,prepared.markers,true).join(''),expected);
   assert.equal(prepared.markers.size,20000);
 });
+test('Native scanners reacquire memory after output allocations grow WASM',async()=>{
+  // Start each scanner with its own 2 MiB instance; output allocation must grow
+  // memory after input was already copied. Reading a previously captured buffer
+  // would fail with a detached ArrayBuffer rather than returning references.
+  const source='.x{background:url(icon.svg)}\n'.repeat(40000),core=await create_css_bridge(bytes);
+  const initial=core.memory_bytes(),refs=core.scan(source);
+  assert.equal(refs.length,40000);assert.equal(refs.at(-1).url,'icon.svg');assert.ok(core.memory_bytes()>initial);
+  const images=await create_css_bridge(bytes),before=images.memory_bytes();
+  const result=images.srcset('icon.svg 1x, '.repeat(100000));
+  assert.equal(result.length,100000);assert.equal(result.at(-1).url,'icon.svg');assert.ok(images.memory_bytes()>before);
+  const split=await create_css_bridge(bytes),splitBefore=split.memory_bytes();
+  const restored=split.restoreParts(Array(20000).fill('a{background:url("pending")}'),new Map([['pending','blob:resolved']]),false);
+  assert.equal(restored.length,20000);assert.ok(restored.every(part=>part==='a{background:url("blob:resolved")}'));
+  assert.ok(split.memory_bytes()>splitBefore);
+});
 test('A failed native initialization retains the synchronous fallback',async()=>{
   const isolated=await import('../src/native/css.mjs?invalid-binary');
   assert.equal(await isolated.initialize_native_css(new Uint8Array([0,1,2])),false);

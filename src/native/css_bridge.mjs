@@ -42,10 +42,27 @@ export async function create_css_bridge(bytes) {
   }
   return {
     scopes:scope_bridge(wasm),
+    renderJavascript(source,edits,start,end){
+      // Internal edits normally satisfy this contract. Preserve the JS path for
+      // custom callers supplying coercible replacements or unusual priorities.
+      if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>source.length)return null;
+      for(const [from,to,value,priority]of edits)if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>source.length||typeof value!=='string'||!Number.isFinite(priority||0))return null;
+      write(source,edits.map(edit=>edit[2]));
+      const metadata=wasm.reserve_edits(edits.length),view=new DataView(wasm.memory.buffer);
+      for(let i=0;i<edits.length;i++){
+        view.setUint32(metadata+i*24,edits[i][0],true);view.setUint32(metadata+i*24+4,edits[i][1],true);
+        view.setFloat64(metadata+i*24+16,edits[i][3]||0,true);
+      }
+      const pointer=wasm.render_javascript(source.length,edits.length,start,end);
+      if(!pointer)return null;
+      const header=new Uint32Array(wasm.memory.buffer,pointer,10);
+      return {value:text(header[6],header[7])};
+    },
     memory_bytes:()=>wasm.memory.buffer.byteLength,
     callback_error:()=>callback_error,
     scan(source){
-      write(source);const h=new Uint32Array(wasm.memory.buffer,wasm.scan_css(source.length),10);
+      write(source);const pointer=wasm.scan_css(source.length);
+      const h=new Uint32Array(wasm.memory.buffer,pointer,10);
       const strings=text(h[2],h[3]),rows=new Uint32Array(wasm.memory.buffer,h[0],h[1]*11),refs=[];
       const value=(offset,length)=>strings.slice(offset,offset+length);
       for(let i=0;i<rows.length;i+=11){
@@ -74,7 +91,8 @@ export async function create_css_bridge(bytes) {
       const pointer=wasm.reserve_parts(parts.length),source=parts.join('');write_markers(source,markers);
       const sizes=new Uint32Array(wasm.memory.buffer,pointer,parts.length);
       for(let i=0;i<parts.length;i++)sizes[i]=parts[i].length;
-      const h=new Uint32Array(wasm.memory.buffer,wasm.restore_css_nodes(source.length,markers.size,+prefixes,parts.length),10);
+      const result=wasm.restore_css_nodes(source.length,markers.size,+prefixes,parts.length);
+      const h=new Uint32Array(wasm.memory.buffer,result,10);
       const strings=text(h[2],h[3]),rows=new Uint32Array(wasm.memory.buffer,h[0],h[1]*2),output=[];
       for(let i=0;i<rows.length;i+=2)output.push(strings.slice(rows[i],rows[i]+rows[i+1]));
       return output;
@@ -85,7 +103,8 @@ export async function create_css_bridge(bytes) {
       const h=new Uint32Array(wasm.memory.buffer,pointer,10);return {css:text(h[6],h[7])};
     },
     srcset(source){
-      write(source);const h=new Uint32Array(wasm.memory.buffer,wasm.scan_srcset(source.length),10);
+      write(source);const pointer=wasm.scan_srcset(source.length);
+      const h=new Uint32Array(wasm.memory.buffer,pointer,10);
       const strings=text(h[2],h[3]),rows=new Uint32Array(wasm.memory.buffer,h[0],h[1]*4),output=[];
       for(let i=0;i<rows.length;i+=4)output.push({start:rows[i],end:rows[i+1],url:strings.slice(rows[i+2],rows[i+2]+rows[i+3])});
       return output;

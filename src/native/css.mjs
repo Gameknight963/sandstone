@@ -3,7 +3,7 @@ import {create_css_bridge} from './css_bridge.mjs';
 const minimum_units=4096;
 const minimum_resources=64;
 let bridge,initializing,busy=false,failure;
-const calls={scan:0,prepare:0,restore:0,restoreParts:0,apply:0,srcset:0,applySrcset:0,scopes:0};
+const calls={scan:0,prepare:0,restore:0,restoreParts:0,apply:0,srcset:0,applySrcset:0,scopes:0,sourceEntries:0,javascript:0};
 export const native_css_status=()=>({ready:!!bridge,busy,failure,memory_bytes:bridge?.memory_bytes()||0,calls:{...calls},minimum_units,minimum_resources});
 export const native_css_ready=()=>initializing||Promise.resolve(false);
 export function initialize_native_css(bytes){
@@ -54,8 +54,13 @@ export function native_apply_css(source,references,values){
   return use('apply',source.length,core=>core.apply(source,values,references.map(reference=>!!reference.supported)));
 }
 export function native_srcset_urls(source){return use('srcset',source.length,core=>core.srcset(source));}
-export function native_javascript_scopes(ast,names,module,strict){
-  return use_core('scopes',core=>core.scopes(ast,names,module,strict));
+export function native_javascript_scopes(ast,names,module,strict,source,sources){
+  const result=use_core('scopes',core=>core.scopes(ast,names,module,strict,source,sources));
+  if(result&&sources)calls.sourceEntries++;
+  return result;
+}
+export function native_render_javascript(source,edits,start,end){
+  return use_core('javascript',core=>core.renderJavascript(source,edits,start,end));
 }
 export function native_rewrite_srcset(source,values){
   if(!bridge||busy||values.length<minimum_resources||!values.every(value=>typeof value==='string'))return null;

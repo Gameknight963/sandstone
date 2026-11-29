@@ -49,6 +49,7 @@ for(const [name,engine]of Object.entries(engines).filter(([name])=>!process.env.
     const status=await page.evaluate(()=>main_frame.eval_js('JSON.stringify(sandstone_frame.native_css_status())')).then(JSON.parse);
     assert.equal(status.ready,!blocked,status.failure);
     assert.equal(status.calls.scopes>0,!blocked,'Expected actual C++ scope construction, or explicit JS fallback');
-    console.log(JSON.stringify({browser:name,blocked,scopeCalls:status.calls.scopes,passed}));
+    for(const operation of ['sourceEntries','javascript'])assert.equal(status.calls[operation]>0,!blocked,'Expected C++ '+operation+' or explicit JS fallback');
+    console.log(JSON.stringify({browser:name,blocked,calls:status.calls,passed}));
   }finally{await browser.close();}
 }

@@ -7,6 +7,7 @@ struct PackedEdit { U start, end, offset, length; double order; };
 static_assert(sizeof(PackedEdit) == 24);
 static std::vector<PackedEdit> supplied_edits;
 static std::vector<U> supplied_parts;
+#include "../javascript/edits.cpp"
 
 struct SrcsetURL { U start, end; };
 static std::vector<SrcsetURL> srcset_references(View source) {
