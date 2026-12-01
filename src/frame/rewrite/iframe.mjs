@@ -13,7 +13,7 @@ import {track_iframe,reconcile_iframes} from '../iframe_lifecycle.mjs';
 import {sandbox_tokens,navigation_sandbox as navigation_flags} from '../../navigation_policy.mjs';
 import {resource_attribute} from '../resource_attributes.mjs';
 import {register_media_attributes,render_media_attribute,render_internal_media_attribute,with_internal_media_attribute,media_attribute_mirror,raw_media_attribute} from '../media_attributes.mjs';
-import {iframe_focus_policy} from '../iframe_focus_policy.mjs';
+import {iframe_focus_policy,iframe_permission_policy} from '../iframe_focus_policy.mjs';
 import {delay_script_load} from '../script_lifetime.mjs';
 import {bootstrap_html,bootstrap_xml,create_bootstrap_nonce,runtime_seed} from '../../bootstrap.mjs';
 import {on_shadow_root} from '../shadow_roots.mjs';
@@ -127,11 +127,13 @@ export function rewrite_iframe(iframe_element) {
     try{defaultAll=focus_allowlist?.call(policy_descriptor.get.call(iframe_element),'focus-without-user-activation').includes('*')||false;}catch{}
     let source=ctx.location.href;
     if(authored_src&&authored.get('srcdoc')===null)try{source=new URL(authored_src,ctx.document.baseURI).href;}catch{source='about:invalid';}
-    render_internal_media_attribute(iframe_element,'allow',iframe_focus_policy(authored.get('allow'),{
+    const options={
       parent:ctx.origin,document:policy_url,source,
       sandboxed:loader.sandboxed_context||document_sandbox!==null,
       opaque:ctx.origin==='null'||document_sandbox!==null&&!sandbox_tokens(document_sandbox).has('allow-same-origin'),defaultAll
-    }));
+    };
+    const focus=iframe_focus_policy(authored.get('allow'),options);
+    render_internal_media_attribute(iframe_element,'allow',iframe_permission_policy('gamepad',focus,options));
   };
   let runtime_sandbox=authored.get('srcdoc')!==null||!!blank_url();
   let ensure_blank=()=>false,initializing_blank=false,blank_ready=false,blank_runtime,blank_load_pending=true;

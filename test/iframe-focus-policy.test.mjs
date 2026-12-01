@@ -1,7 +1,18 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {iframe_focus_policy} from '../src/frame/iframe_focus_policy.mjs';
+import {iframe_focus_policy,iframe_permission_policy} from '../src/frame/iframe_focus_policy.mjs';
 const feature='focus-without-user-activation',base={parent:'https://parent.test',document:'https://parent.test/child',source:'https://parent.test/child'};
 const permits=(allow,options={})=>iframe_focus_policy(allow,{...base,...options}).split(';').find(value=>value.trim().startsWith(feature)).trim()===feature+' *';
+test('Gamepad policy translates virtual source grants without widening author restrictions',()=>{
+  const permits=(allow,options={})=>iframe_permission_policy('gamepad',allow,{...base,...options}).split(';').some(value=>value.trim()==='gamepad *');
+  assert.equal(permits(null,{opaque:true,sandboxed:true}),true);
+  assert.equal(permits('autoplay; gamepad'),true);
+  assert.equal(permits('gamepad',{opaque:true}),true);
+  assert.equal(permits('gamepad',{document:'https://redirect.test/'}),false);
+  assert.equal(permits("gamepad 'none'"),false);
+  assert.equal(permits("gamepad 'self'",{opaque:true}),false);
+  assert.equal(permits('gamepad https://parent.test'),true);
+  assert.equal(permits('gamepad https://parent.test',{document:'https://cross.test/'}),false);
+});
 test('Frame focus permissions resolve self, src, origin and opaque source grants against virtual origins',()=>{
   assert.equal(permits(null),true);assert.equal(permits(null,{document:'https://cross.test/child'}),false);
   assert.equal(permits(null,{document:'https://cross.test/child',defaultAll:true}),true);
