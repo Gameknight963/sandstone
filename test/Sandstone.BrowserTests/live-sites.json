@@ -1,5 +1,17 @@
 [
   {
+    "id": "astexplorer",
+    "url": "https://astexplorer.net/",
+    "editor": true,
+    "timeout": 60000
+  },
+  {
+    "id": "svgomg",
+    "url": "https://jakearchibald.github.io/svgomg/",
+    "editor": true,
+    "timeout": 60000
+  },
+  {
     "id": "typescript",
     "url": "https://www.typescriptlang.org/play/",
     "editor": true,

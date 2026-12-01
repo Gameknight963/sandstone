@@ -36,7 +36,7 @@ internal sealed partial class SiteWorkflows(BrowserSession session, string servi
         "pdfjs" => PdfAsync(), "cyberchef" or "cyberchef-hash" => CyberChefAsync(id == "cyberchef-hash"),
         "xtype" => XtypeAsync(), "swooop" => SwooopAsync(), "scratch" => ScratchAsync(),
         "jspaint-files" => PaintFilesAsync(), "dillinger" => MarkdownAsync(), "jsoncrack" => JsonCrackAsync(),
-        "vscode" => VsCodeAsync(), "typescript" => TypeScriptAsync(), "flems" => FlemsAsync(), "squoosh" => SquooshAsync(), "sqlime" => SqlimeAsync(),
+        "vscode" => VsCodeAsync(), "typescript" => TypeScriptAsync(), "astexplorer" => AstExplorerAsync(), "svgomg" => SvgOmgAsync(), "flems" => FlemsAsync(), "squoosh" => SquooshAsync(), "sqlime" => SqlimeAsync(),
         _ => throw new ArgumentException("Unknown workflow: " + id)
     };
 }

@@ -48,6 +48,8 @@ public sealed class LiveSiteTests(RelayServer relay, ITestOutputHelper output) :
                     nativeInteraction = await new SiteWorkflows(native, relay.Origin).RunAsync(id).WaitAsync(TimeSpan.FromMilliseconds(site.Timeout));
                     nativeSummary = await SummaryAsync(native);
                     report["native"] = new JsonObject { ["document"] = nativeSummary?.DeepClone(), ["interaction"] = nativeInteraction.DeepClone() };
+                    report["nativeScriptErrors"] = Json(native.Errors.ToArray());
+                    report["nativeDiagnostics"] = Json(native.Diagnostics.ToArray());
                 }
                 catch (Exception error) when (error is TimeoutException or HttpRequestException or Xunit.Sdk.XunitException || error is PlaywrightException &&
                     (error.Message.Contains("Timeout") || error.Message.Contains("net::") || error.Message.Contains("NS_ERROR")))

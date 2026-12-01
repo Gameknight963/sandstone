@@ -8,6 +8,21 @@ namespace Sandstone.BrowserTests.Workflows;
 
 internal sealed partial class SiteWorkflows
 {
+    private async Task<JsonNode> SvgOmgAsync()
+    {
+        const string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"80\" viewBox=\"0 0 120 80\"><!--discard--><metadata>test metadata</metadata><g><rect width=\"120\" height=\"80\" fill=\"#ff0000\"/></g></svg>";
+        await Surface.Locator("input[type=file]").SetInputFilesAsync(new FilePayload { Name = "sandstone.svg", MimeType = "image/svg+xml", Buffer = Encoding.UTF8.GetBytes(svg) });
+        await Wait("document.querySelector('a[download][href^=\"blob:\"]')?.download==='sandstone.svg'");
+        var optimized = await session.EvaluateAsync("(async()=>{const link=document.querySelector('a[download]');return (await fetch(link.href)).text();})()");
+        Assert.NotNull(optimized); Assert.True(optimized.Length < svg.Length);
+        var image = await Page.EvaluateJsonAsync("""
+            text=>{const doc=new DOMParser().parseFromString(text,'image/svg+xml'),svg=doc.documentElement;return {root:svg.localName,width:Number(svg.getAttribute('width')),height:Number(svg.getAttribute('height')),viewBox:svg.getAttribute('viewBox'),metadata:!!doc.querySelector('metadata'),comments:!!doc.createTreeWalker(doc,NodeFilter.SHOW_COMMENT).nextNode(),shapes:doc.querySelectorAll('path,rect').length};}
+            """, optimized);
+        EqualJson(Json(new { root = "svg", width = 120, height = 80, viewBox = "0 0 120 80", metadata = false, comments = false, shapes = 1 }), image);
+        var file = await Download(() => Surface.Locator("a[download='sandstone.svg']").ClickAsync());
+        Assert.Equal("sandstone.svg", file.Name); Assert.Equal(optimized, Encoding.UTF8.GetString(file.Bytes));
+        return Json(new { imported = true, optimized = true, downloaded = true, image, sha256 = Hash(file.Bytes) });
+    }
     private async Task<JsonNode> HlsAsync(bool encrypted)
     {
         await Wait("!!document.querySelector('video')");

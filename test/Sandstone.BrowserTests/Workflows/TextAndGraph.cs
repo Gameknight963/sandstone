@@ -42,6 +42,8 @@ internal sealed partial class SiteWorkflows
         var sample = Json(new { project = "Sandstone", ready = true, items = new[] { new { name = "alpha", value = 42 }, new { name = "beta", value = 7 } }, notes = "caf\u00e9 \u20ac" });
         await Surface.Locator("input[type=file]").SetInputFilesAsync(new FilePayload { Name = "sandstone.json", MimeType = "application/json", Buffer = Encoding.UTF8.GetBytes(sample.ToJsonString(new() { WriteIndented = true })) });
         await Wait("!!document.querySelector('foreignObject [data-key=\"value: 42\"]')");
+        // The site's startup dialog can cover the editor after file import.
+        await Page.Keyboard.PressAsync("Escape");
         await Surface.Locator(".view-line").Filter(new() { HasTextRegex = new Regex("\"value\":\\s*42") }).First.ClickAsync();
         await Page.Keyboard.PressAsync("End"); await Page.Keyboard.PressAsync("Backspace"); await Page.Keyboard.PressAsync("Backspace"); await Page.Keyboard.TypeAsync("43");
         await Wait("!!document.querySelector('foreignObject [data-key=\"value: 43\"]')");

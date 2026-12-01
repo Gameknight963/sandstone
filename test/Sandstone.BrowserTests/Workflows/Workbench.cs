@@ -7,6 +7,28 @@ namespace Sandstone.BrowserTests.Workflows;
 
 internal sealed partial class SiteWorkflows
 {
+    private async Task<JsonNode> AstExplorerAsync()
+    {
+        var editor = Surface.Locator(".CodeMirror").First;
+        await editor.WaitForAsync();
+        async Task Edit(string source)
+        {
+            await editor.ClickAsync(); await Page.Keyboard.PressAsync("Control+a");
+            await Page.Keyboard.PressAsync("Backspace"); await Page.Keyboard.InsertTextAsync(source);
+            await Wait("document.querySelector('.CodeMirror').CodeMirror.getValue()===" + Js(source));
+        }
+        const string tree = "JSON.parse(Array.from(document.querySelectorAll('.CodeMirror')).find(node=>node.CodeMirror?.getOption('mode')?.json)?.CodeMirror.getValue()||'null')";
+        await Edit("const answer = 6 * 7;");
+        await Surface.GetByText("JSON", new() { Exact = true }).Last.ClickAsync();
+        await Wait("(" + tree + ")?.body?.[0]?.declarations?.[0]?.init?.right?.value===7");
+        var parsed = await Read("(()=>{const tree=" + tree + ",node=tree.body[0],entry=node.declarations[0];return {type:tree.type,kind:node.kind,name:entry.id.name,operator:entry.init.operator,left:entry.init.left.value,right:entry.init.right.value}})()");
+        EqualJson(Json(new { type = "Program", kind = "const", name = "answer", @operator = "*", left = 6, right = 7 }), parsed);
+        await Edit("const answer = ;"); await Wait("document.body.innerText.includes('Unexpected token')");
+        await Edit("const answer = 7 * 8;");
+        await Wait("(" + tree + ")?.body?.[0]?.declarations?.[0]?.init?.left?.value===7&&(" + tree + ")?.body?.[0]?.declarations?.[0]?.init?.right?.value===8");
+        await Wait("!document.body.innerText.includes('Unexpected token')");
+        return Json(new { parsed, syntaxError = true, corrected = true });
+    }
     private async Task<JsonNode> TypeScriptAsync()
     {
         var editor = Surface.Locator(".monaco-editor[data-uri='file:///input.tsx']");
