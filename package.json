@@ -14,6 +14,7 @@
     "test:browser": "npm run test:browser:ui && npm run test:browser:runtime",
     "test:browser:ui": "dotnet test --project test/Sandstone.BrowserTests --filter-not-trait Category=Live",
     "test:browser:runtime": "node test/run-browser.mjs",
+    "test:browser:broadcast": "node test/run-broadcast.mjs",
     "test:browser:native-css": "node test/run-native-css.mjs",
     "test:browser:native-js": "node test/run-native-javascript.mjs",
     "test:browser:shared-workers": "node test/run-shared-workers.mjs",

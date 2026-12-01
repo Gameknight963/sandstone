@@ -4,9 +4,11 @@ async page=>{
   const child='<!doctype html><body>Channel peer<script>window.peerChannel=new BroadcastChannel("site-coordination");peerChannel.onmessage=event=>parent.postMessage({kind:"broadcast-result",id:location.hostname,path:location.pathname+location.search,data:event.data,origin:event.origin,trusted:event.isTrusted},"*");parent.postMessage({kind:"broadcast-ready",id:location.hostname},"*");'+
     `if(location.hostname==='other.test'){addEventListener('message',event=>{if(event.data?.kind?.startsWith('broadcast-'))parent.postMessage(event.data,'*');});const nested=document.createElement('iframe');nested.src='${origin}/broadcast/grandchild';document.body.append(nested);}`+'<\/script>';
   const worker=`const channel=new BroadcastChannel('worker-sync');channel.onmessage=async event=>{
-    const key=event.data.key,signature=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode('message'));
-    channel.postMessage({origin:event.origin,trusted:event.isTrusted,key:key instanceof CryptoKey,extractable:key.extractable,signature:Array.from(new Uint8Array(signature))});
-  };postMessage('ready');`;
+    try{
+      const key=event.data.key,signature=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode('message'));
+      channel.postMessage({origin:event.origin,trusted:event.isTrusted,key:key instanceof CryptoKey,extractable:key.extractable,signature:Array.from(new Uint8Array(signature))});
+    }catch(error){postMessage({workerError:error.name+': '+error.message});}
+  };channel.onmessageerror=()=>postMessage({workerError:'BroadcastChannel could not deserialize the key'});postMessage('ready');`;
   const nativeContext=await page.context().browser().newContext(),native=await nativeContext.newPage();
   for(const host of [origin,other])await nativeContext.route(host+'/broadcast/**',route=>{
     const url=route.request().url(),script=/\.m?js$/.test(url);
@@ -56,13 +58,25 @@ async page=>{
       workers.push(JSON.parse(await evaluate(proxy,`(async()=>{
         const channel=new BroadcastChannel('worker-sync'),worker=new Worker(${JSON.stringify(origin+'/broadcast/worker.')}+${JSON.stringify(type==='module'?'mjs':'js')},{type:${JSON.stringify(type)}});
         try{
-          await new Promise((resolve,reject)=>{worker.onmessage=()=>resolve();worker.onerror=event=>reject(new Error(event.message));});
+          let rejectWorker;
+          const failed=new Promise((_,reject)=>rejectWorker=reject);
+          // Keep errors observable after startup, including rejected crypto
+          // operations that would otherwise appear as a delivery timeout.
+          const ready=new Promise(resolve=>{
+            worker.onmessage=event=>{if(event.data==='ready')resolve();else if(event.data?.workerError)rejectWorker(new Error('Broadcast worker (${proxy?'proxy':'native'} ${type}): '+event.data.workerError));};
+            worker.onerror=event=>rejectWorker(new Error('Broadcast worker (${proxy?'proxy':'native'} ${type}): '+event.message));
+          });
+          await Promise.race([ready,failed]);
           const key=await crypto.subtle.importKey('raw',new TextEncoder().encode('secret'),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-          return JSON.stringify(await new Promise((resolve,reject)=>{
-            const timer=setTimeout(()=>reject(new Error('Worker channel did not deliver (${proxy?'proxy':'native'} ${type})')),5000);
-            channel.onmessage=event=>{clearTimeout(timer);resolve({...event.data,responseOrigin:event.origin,responseTrusted:event.isTrusted});};
-            channel.postMessage({key});
-          }));
+          let timer;
+          try{
+            return JSON.stringify(await Promise.race([failed,new Promise((resolve,reject)=>{
+              timer=setTimeout(()=>reject(new Error('Worker channel did not deliver (${proxy?'proxy':'native'} ${type})')),5000);
+              channel.onmessage=event=>resolve({...event.data,responseOrigin:event.origin,responseTrusted:event.isTrusted});
+              channel.onmessageerror=()=>reject(new Error('Worker reply could not be deserialized'));
+              channel.postMessage({key});
+            })]));
+          }finally{clearTimeout(timer);}
         }finally{channel.close();worker.terminate();}
       })()`)));
     }

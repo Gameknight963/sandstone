@@ -1,0 +1,71 @@
+name: Browser tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Match the bundled headless shell used for local CI reproductions.
+      BROWSER_CHANNEL: headless
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            example/package-lock.json
+
+      - name: Install locked dependencies
+        run: |
+          npm ci
+          npm ci --prefix example
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: test/Sandstone.BrowserTests/packages.lock.json
+
+      - name: Restore locked C# test dependencies
+        run: dotnet restore test/Sandstone.BrowserTests --locked-mode
+
+      - name: Build standalone HTML
+        run: |
+          npm run build:prod
+          npm run build:prod --prefix example
+
+      - name: Install test browsers
+        run: |
+          npx --no-install playwright-core install --with-deps --only-shell chromium
+          npm run test:browser:install -- --with-deps --only-shell chromium
+
+      - name: Test native CSS and compilation fallback
+        env:
+          NATIVE_CSS_BROWSER: chromium
+          NATIVE_CSS_ONLY: '1'
+        run: npm run test:browser:native-css
+
+      - name: Test browser interface
+        run: npm run test:browser:ui
+
+      - name: Test browser runtime
+        run: npm run test:browser:runtime
+
+      - name: Test real relay networking
+        run: npm run test:relay
