@@ -12,6 +12,10 @@ import {summarize} from './native-javascript-summary.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),out=resolve(root,'.temp/native-javascript-runtime');
 await mkdir(out,{recursive:true});
+const operations=(process.env.NATIVE_JS_BENCH_OPERATIONS||'rewrite,marker-assembly,source-upload').split(',');
+if(!operations.length||operations.some(value=>!['rewrite','marker-assembly','source-upload'].includes(value)))throw new Error('Invalid benchmark operations');
+const targetBatchMs=Number(process.env.NATIVE_JS_BENCH_BATCH_MS||200);
+if(!Number.isFinite(targetBatchMs)||targetBatchMs<50||targetBatchMs>2000)throw new Error('Invalid benchmark batch duration');
 const previousRevision=process.env.NATIVE_JS_BENCH_PREVIOUS||'350f517',currentRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 const previousFiles=['src/frame/rewrite/javascript.mjs','src/frame/rewrite/source_edits.mjs','src/frame/rewrite/worker_loaders.mjs','src/native/css.mjs','src/native/css_bridge.mjs','src/native/scope_bridge.mjs'];
 const replacements=new Map(),snapshots={};
@@ -61,6 +65,7 @@ inputs.push({id:'small-handler',kind:'synthetic',source:'document.querySelector(
 const payload=JSON.stringify({inputs,binaries:Object.fromEntries(Object.entries(binaries).map(([key,value])=>[key,value.toString('base64')]))}).replaceAll('<','\\u003c');
 const code=String.raw`
 const {inputs,binaries}=PAYLOAD,apis={js:REWRITE_js,previous:REWRITE_previous,current:REWRITE_current};
+const targetBatchMs=TARGET_BATCH_MS;
 const initializationMs={};
 for(const name of ['previous','current']){
   const bytes=Uint8Array.from(atob(binaries[name]),value=>value.charCodeAt(0)),start=performance.now();
@@ -78,7 +83,7 @@ for(let inputIndex=0;inputIndex<inputs.length;inputIndex++){
   const ast=apis.js.parse(input.source,{module:!!input.module,ranges:true,webcompat:true,next:true});
   const entries=apis.js.function_source_entries(ast,input.source);
   const edits=entries.map(({offset},index)=>[offset,offset,'/*sandstone-source:benchmark_1_'+index+'*/']);
-  for(const operation of ['rewrite','marker-assembly','source-upload']){
+  for(const operation of OPERATIONS){
     if(operation==='marker-assembly'&&!edits.length)continue;
     if(operation==='source-upload'&&input.kind!=='library'&&input.id!=='large-eval')continue;
     const names=operation==='rewrite'?['js','previous','current']:operation==='source-upload'?['previous','current']:['js','current'];
@@ -112,8 +117,8 @@ for(let inputIndex=0;inputIndex<inputs.length;inputIndex++){
     for(let variant=0;variant<functions.length;variant++){
       for(let i=0;i<15;i++)batch(functions[variant],1);
       let count=1,elapsed;
-      do{elapsed=batch(functions[variant],count);if(elapsed<200)count*=2;}while(elapsed<200&&count<4096);
-      counts.push(Math.max(1,Math.min(4096,Math.round(count*200/Math.max(elapsed,.01)))));
+      do{elapsed=batch(functions[variant],count);if(elapsed<targetBatchMs)count*=2;}while(elapsed<targetBatchMs&&count<4096);
+      counts.push(Math.max(1,Math.min(4096,Math.round(count*targetBatchMs/Math.max(elapsed,.01)))));
     }
     for(let round=0;round<7;round++)for(let step=0;step<functions.length;step++){
       const variant=(round+step+inputIndex+TRIAL)%functions.length;
@@ -127,7 +132,7 @@ for(let inputIndex=0;inputIndex<inputs.length;inputIndex++){
   }
 }
 const status=Object.fromEntries(Object.entries(apis).map(([name,api])=>[name,api.native_css_status()]));
-for(const operation of ['scopes','astIndex','sourceEntries','javascript','javascriptEval'])if(!(status.current.calls[operation]>0))throw new Error('Missing native operation '+operation);
+if(OPERATIONS.includes('rewrite'))for(const operation of ['scopes','astIndex','sourceEntries','javascript','javascriptEval'])if(!(status.current.calls[operation]>0))throw new Error('Missing native operation '+operation);
 globalThis.result={results,sink,status,initializationMs,inputSha256};
 `;
 const scripts=Object.values(bundles).map(value=>'<script src="data:text/javascript;base64,'+value.toString('base64')+'"></script>').join('');
@@ -136,13 +141,13 @@ if(!Number.isInteger(trials)||trials<1||trials>10)throw new Error('Invalid trial
 const report={date:new Date().toISOString(),cpu:cpus()[0]?.model,os:platform()+' '+release(),node:process.version,
   previousRevision,currentRevision,previousSnapshots:snapshots,binarySha256:Object.fromEntries(Object.entries(binaries).map(([key,value])=>[key,hash(value)])),
   bundleSha256:Object.fromEntries(Object.entries(bundles).map(([key,value])=>[key,hash(value)])),lockfileSha256:hash(await readFile(resolve(root,'package-lock.json'))),
-  method:{productionMinification:true,outputParity:'full string equality before timing',outputConsumption:'UTF-8 encoding inside each timed iteration',samples:7,targetBatchMs:200,warmupCalls:15,order:'rotated per sample, input and trial',independentBrowserLaunches:trials,aggregation:'geometric mean of within-trial median ratios; time columns are medians of trial medians'},
+  method:{productionMinification:true,operations,outputParity:'full string equality before timing',outputConsumption:'UTF-8 encoding inside each timed iteration',samples:7,targetBatchMs,warmupCalls:15,order:'rotated per sample, input and trial',independentBrowserLaunches:trials,aggregation:'geometric mean of within-trial median ratios; time columns are medians of trial medians'},
   inputs:inputs.map(({source,...input})=>({...input,sha256:hash(source),units:source.length})),browsers:{}};
 for(const [name,engine]of Object.entries({firefox,chromium})){
   report.browsers[name]={trials:[]};
   for(let trial=0;trial<trials;trial++){
     const pagePath=resolve(out,'benchmark.html');
-    await writeFile(pagePath,'<!doctype html><meta charset="utf-8">'+scripts+'<script type="module">try{'+code.replace('TRIAL',()=>String(trial)).replace('PAYLOAD',()=>payload)+'}catch(error){globalThis.failure=error.stack||String(error)}</script>');
+    await writeFile(pagePath,'<!doctype html><meta charset="utf-8">'+scripts+'<script type="module">try{'+code.replace('TRIAL',()=>String(trial)).replace('PAYLOAD',()=>payload).replaceAll('OPERATIONS',()=>JSON.stringify(operations)).replace('TARGET_BATCH_MS',()=>String(targetBatchMs))+'}catch(error){globalThis.failure=error.stack||String(error)}</script>');
     const browser=await engine.launch({headless:true});
     try{
       const page=await browser.newPage();page.on('console',message=>console.log(name+' #'+(trial+1)+': '+message.text()));

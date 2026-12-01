@@ -1,0 +1,297 @@
+{
+  "package": "hermes-parser@0.37.0",
+  "syntax": [
+    {
+      "name": "with",
+      "current": {
+        "accepted": true
+      },
+      "hermes": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "Annex B if functions",
+      "current": {
+        "accepted": true
+      },
+      "hermes": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "Annex B for-in initializer",
+      "current": {
+        "accepted": true
+      },
+      "hermes": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "private fields and static blocks",
+      "current": {
+        "accepted": true
+      },
+      "hermes": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "import attributes",
+      "current": {
+        "accepted": true
+      },
+      "hermes": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "dynamic import options",
+      "current": {
+        "accepted": true
+      },
+      "hermes": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "top-level await",
+      "current": {
+        "accepted": true
+      },
+      "hermes": {
+        "accepted": false,
+        "error": "';' expected (1:6)"
+      }
+    },
+    {
+      "name": "Unicode offsets",
+      "current": {
+        "accepted": true
+      },
+      "hermes": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "regexp v flag",
+      "current": {
+        "accepted": true
+      },
+      "hermes": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "strict with rejection",
+      "current": {
+        "accepted": false,
+        "error": "[1:17-1:18]: Strict mode code may not include a with statement"
+      },
+      "hermes": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "invalid duplicate lexical rejection",
+      "current": {
+        "accepted": true
+      },
+      "hermes": {
+        "accepted": false,
+        "error": "Identifier 'location' is already declared (1:17)"
+      }
+    },
+    {
+      "name": "hashbang",
+      "current": {
+        "accepted": true
+      },
+      "hermes": {
+        "accepted": true
+      }
+    }
+  ],
+  "timing": [
+    {
+      "name": "Axios",
+      "units": 77016,
+      "ms": {
+        "current": 6.354600000000005,
+        "hermes": 19.52469999999994,
+        "hermesOffsets": 26.203499999999963
+      },
+      "samples": {
+        "current": [
+          6.297400000000039,
+          7.448399999999992,
+          6.296100000000024,
+          5.511700000000019,
+          7.163999999999987,
+          6.354600000000005,
+          6.133600000000001,
+          6.387199999999893,
+          7.232200000000148
+        ],
+        "hermes": [
+          19.26170000000002,
+          21.39689999999996,
+          19.02139999999997,
+          17.95640000000003,
+          17.22530000000006,
+          38.905700000000024,
+          20.013500000000022,
+          19.52469999999994,
+          21.410499999999956
+        ],
+        "hermesOffsets": [
+          50.351600000000076,
+          38.474500000000035,
+          26.203499999999963,
+          24.15549999999996,
+          26.682700000000068,
+          25.800800000000095,
+          25.440000000000055,
+          25.6807,
+          82.03570000000002
+        ]
+      }
+    },
+    {
+      "name": "Dexie",
+      "units": 275423,
+      "ms": {
+        "current": 9.629199999999855,
+        "hermes": 22.266599999999926,
+        "hermesOffsets": 30.914099999999962
+      },
+      "samples": {
+        "current": [
+          10.073499999999967,
+          9.74330000000009,
+          9.629199999999855,
+          9.366200000000163,
+          9.676899999999932,
+          9.272799999999961,
+          9.670000000000073,
+          9.622200000000248,
+          9.256600000000162
+        ],
+        "hermes": [
+          22.08940000000007,
+          38.656999999999925,
+          39.82470000000012,
+          22.237800000000107,
+          22.266599999999926,
+          23.170000000000073,
+          50.66579999999999,
+          22.25149999999985,
+          21.45530000000008
+        ],
+        "hermesOffsets": [
+          31.640300000000025,
+          40.121900000000096,
+          30.914099999999962,
+          30.14969999999994,
+          53.77500000000009,
+          31.20900000000006,
+          29.81880000000001,
+          30.171299999999974,
+          29.01810000000023
+        ]
+      }
+    },
+    {
+      "name": "Acorn",
+      "units": 226577,
+      "ms": {
+        "current": 7.406099999999697,
+        "hermes": 19.44150000000036,
+        "hermesOffsets": 27.44569999999976
+      },
+      "samples": {
+        "current": [
+          8.24519999999984,
+          7.629500000000007,
+          7.34519999999975,
+          7.285499999999956,
+          7.406099999999697,
+          7.060399999999845,
+          28.818599999999606,
+          7.941199999999753,
+          7.324500000000171
+        ],
+        "hermes": [
+          19.467099999999846,
+          27.041799999999967,
+          19.31670000000031,
+          19.469900000000052,
+          19.44150000000036,
+          19.085399999999936,
+          36.740600000000086,
+          19.4363000000003,
+          19.067299999999705
+        ],
+        "hermesOffsets": [
+          26.88680000000022,
+          39.98739999999998,
+          40.33770000000004,
+          45.86949999999979,
+          26.68289999999979,
+          25.91399999999976,
+          27.44569999999976,
+          26.31880000000001,
+          31.679200000000037
+        ]
+      }
+    }
+  ],
+  "types": {
+    "current": [
+      "Program",
+      "ClassDeclaration",
+      "Identifier",
+      "ClassBody",
+      "PropertyDefinition",
+      "PrivateIdentifier",
+      "StaticBlock",
+      "ExpressionStatement",
+      "AssignmentExpression",
+      "MemberExpression",
+      "ThisExpression",
+      "MethodDefinition",
+      "FunctionExpression",
+      "BlockStatement",
+      "ReturnStatement"
+    ],
+    "hermes": [
+      "Program",
+      "ClassDeclaration",
+      "Identifier",
+      "ClassBody",
+      "PropertyDefinition",
+      "PrivateIdentifier",
+      "StaticBlock",
+      "ExpressionStatement",
+      "AssignmentExpression",
+      "MemberExpression",
+      "ThisExpression",
+      "MethodDefinition",
+      "FunctionExpression",
+      "BlockStatement",
+      "ReturnStatement"
+    ]
+  },
+  "sink": 17514,
+  "date": "2026-12-01T09:45:33.180Z",
+  "node": "v25.9.0",
+  "cpu": "AMD Ryzen 9 3900X 12-Core Processor            ",
+  "method": {
+    "warmups": 5,
+    "samples": 9,
+    "order": "rotated",
+    "operation": "parse to ESTree; optional start/end normalization; initialization excluded",
+    "host": "Node, not browser"
+  }
+}

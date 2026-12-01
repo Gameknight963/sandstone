@@ -1,11 +1,12 @@
 {
-  "abi": 6,
-  "binary": "63a6ec24d75b1d247a05fcad9134885ff03f645e1b77f33218aab11454178ff7",
+  "abi": 7,
+  "binary": "757525a744707bedd78aecfc696ef5ccc7c67269c656d4dc30fc7ca6bd781aa7",
   "sources": {
     "native/css/css.cpp": "198ccc3cc8997adb6ba4fd1857a34f3f99de181bb151cfac97393fcda3d161ea",
     "native/css/core.cpp": "e40cc7d13d88365b1f62f010a44499668fde9d71707aa4cec962b7224be69033",
     "native/text.cpp": "12c44d18ac7a437bd796d7b4069a24c856ab7233266994cce4f394bb3849a575",
-    "native/javascript/scopes.cpp": "ea353faad0857c585bc922590e09c005ba04a7afc26c78136077386adfab9792",
+    "native/javascript/scopes.cpp": "4475c6af17d9254decfdb9afa3bd680d45668cea6c4f737ef6798ae696a7f886",
+    "native/javascript/rewrite_plan.cpp": "3386c309ef259d9240a347a5eb61c25b7da35c1bb2f79ba8410e79559dc75ad4",
     "native/javascript/edits.cpp": "411c955dcc0f90b0b88ded5ee62936fa1d0bbb9bbfeb4c0c5dfa263ee66d9d06",
     "native/css/exports.json": "a42c6372d2a4e66491a91d7471a2bfeedc07fd3bc02738878fe30146137022b5",
     "native/css/build.sh": "2c3127d80d7ddc79f12d04569929591968ce6d472989aeed4a7739fc962b1b00"

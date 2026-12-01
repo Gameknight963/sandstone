@@ -94,6 +94,18 @@ than a module-wide flag, so unrelated scope/CSS code retains its scalar target.
 The size and timing comparison for that compiler change is recorded separately
 in [SIMD_TARGET_PERFORMANCE.md](../javascript/SIMD_TARGET_PERFORMANCE.md).
 
+ABI 7 adds the sparse rewrite program in `native/javascript/rewrite_plan.cpp`.
+C++ classifies reference positions, call receivers, shorthand properties,
+inferred-name assignments, ASI boundaries, module syntax and eval/with entry
+points. It links each relevant node to its nearest relevant ancestor, retaining
+the original parent and property key. The JS visitor runs these instructions
+instead of traversing inert expressions and declarations. An asm body without
+eval remains untouched. Adapted worker callback transports retain the complete
+child traversal so their dynamically selected exclusion nodes are observed.
+Scope discovery and other consumers still receive the complete AST child index.
+Both indexes and action flags are copied before returning from WASM so nested
+rewrites and memory growth cannot overwrite an active caller's program.
+
 The frame initializes the embedded bytes alongside document preparation. There
 is no additional request or file beside `example/bundled.html`, including when
 opened with `file://`. Workers do not initialize the CSS module. If compilation

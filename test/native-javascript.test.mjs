@@ -38,10 +38,19 @@ const cases=[
     'function f(){"";"use strict";return function fetch(){return location}}',
     'const \\u0066etch=location;fetch',
     'let 𐐀=location;function f(𐐀){return 𐐀+fetch}',
-    'label:for(var fetch of location){break label}fetch'
+    'label:for(var fetch of location){break label}fetch',
+    'const o={location,fetch:location,[location]:fetch};o.location;o[location];fetch?.();fetch`tag`;new fetch(location)',
+    'class C extends Object {location=location;[location]=fetch;static fetch=location;get location(){return this}method(){return super.location+location}}',
+    'var \\u0066etch=()=>location;({fetch=()=>location}=value);fetch ||= ()=>this;location ??= class {};delete location;typeof fetch',
+    'label:do{if(location)break label;continue label}while(fetch)\nlocation\n(function(){return this})()',
+    'with(location){const o={fetch};with(window)fetch();this;delete location}fetch()',
+    'function outer(eval){let {eval:other=()=>eval}=value;return {eval,other}}',
+    'function outer(){"use asm";function f(value){value=value|0;return value|0}return f}location',
+    'if(location){function eval(){return this}eval()}else{function fetch(){return this}}fetch()'
   ].map(source=>({name:source,source})),
   {name:'module bindings',module:true,source:'import {fetch as location} from "source";export {location};export default ()=>fetch(location)'},
   {name:'module class',module:true,source:'export class A {static{let fetch;fetch()}field=location}'},
+  {name:'module syntax and ASI',module:true,source:'import * as ns from "a";export {fetch} from "b";export * as rest from "c";export default location\nimport("d");import.meta.url',resolveNamespace:name=>name==='a'?'blob:namespace-a':null},
   {name:'contextual eval',source:'var fetch;return location+fetch',evalContext:{locals:['location'],global:false}},
   {name:'strict contextual eval',source:'this.#location;super.value;eval("fetch")',evalContext:{strict:true,privateNames:['location'],locals:['fetch'],global:false}},
   {name:'large bundle',source:Array.from({length:2500},(_,i)=>`function f${i}({fetch=()=>location}={}){let window;return ()=>fetch(window)}\n`).join('')}
@@ -59,7 +68,16 @@ test('C++ rewriting preserves scopes, function identity ranges and full/nested s
   const initial=native_css_status();assert.equal(initial.ready,false);
   const comparisons=[];
   for(const entry of cases)for(const directEval of [false,true])for(const authoredSources of [false,true]){
-    const options={module:!!entry.module,directEval,evalContext:entry.evalContext,workerLoaders:true,authoredSources};
+    const options={module:!!entry.module,directEval,evalContext:entry.evalContext,resolveNamespace:entry.resolveNamespace,workerLoaders:true,authoredSources};
+    comparisons.push({entry,options,expected:outcome(entry.source,options)});
+  }
+  // These switches alter what counts as a reference without changing the AST.
+  // Compare their complete output against the JS visitor before installing WASM.
+  for(const entry of cases.filter(entry=>entry.source.length<1500))for(const variation of [
+    {preserveWith:true},{preserveDirectEval:true},{preserveGlobalScope:true},
+    {rewriteThis:false},{dynamicImport:true},{contextName:'runtime',globalName:'virtual',thisName:'mapThis'}
+  ]){
+    const options={module:!!entry.module,directEval:true,evalContext:entry.evalContext,resolveNamespace:entry.resolveNamespace,...variation};
     comparisons.push({entry,options,expected:outcome(entry.source,options)});
   }
   assert.equal(await initialize_native_css(await readFile(new URL('../vendor/native/css.wasm',import.meta.url))),true);
@@ -219,6 +237,31 @@ test('C++ function source discovery retains static method trivia and exact marke
     const ast=parse(source,{ranges:true,next:true,webcompat:true});
     assert.deepEqual(core.scopes(ast,new Set(),false,false,source,true).sourceEntries,function_source_entries(ast,source));
   }
+});
+
+test('Native rewrite programs prune inert syntax while retaining original reference parents after reentry',async()=>{
+  const core=await create_css_bridge(await readFile(new URL('../vendor/native/css.wasm',import.meta.url)));
+  const source='function local(a){const b=a+1;return b;}const values=[1,2,3].map(x=>x*2);window.location;({fetch,[location]:fetch});with(window){fetch()}';
+  const ast=parse(source,{ranges:true,next:true,webcompat:true});
+  const tree=core.scopes(ast,new Set(globals),false,false,source,true);
+  assert.ok(tree.rewriteCount<tree.nodes.length/2,'Inert expressions should not become JS visitor instructions');
+  const collect=()=>{
+    const result=[];
+    const walk=node=>tree.visitChildren(node,(child,key,parent)=>{
+      const siblings=[];tree.children(parent,(value,name)=>siblings.push([value,name]));
+      assert.ok(siblings.some(([value,name])=>value===child&&name===key),'Promotion lost the original parent or key');
+      result.push([child.start,child.end,key]);walk(child);
+    });
+    walk(ast);return result;
+  };
+  const expected=collect();
+  assert.equal(expected.length,tree.rewriteCount-1);
+  assert.ok(!expected.some(([start,end])=>source.slice(start,end)==='a+1'));
+  // Native storage is shared; nested work must not mutate an active program.
+  const other='function f(){return location;}\n'.repeat(10000);
+  core.scopes(parse(other,{ranges:true}),new Set(globals),false,false,other,true);
+  core.prepare('.x{background:url(icon)}'.repeat(10000),'program-reentry-');
+  assert.deepEqual(collect(),expected);
 });
 
 test('Native AST indexing preserves exact child keys/order and conservative eval candidates',async()=>{

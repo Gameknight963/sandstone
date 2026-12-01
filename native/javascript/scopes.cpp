@@ -1,5 +1,5 @@
-// Scope construction for ESTree. The parser and browser-facing rewrite visitor
-// stay in JS; this pass owns lexical environments, binding patterns and Annex B.
+// Scope construction for ESTree. The parser and browser-facing callbacks stay
+// in JS; native passes own environments, binding patterns and rewrite planning.
 // IDs are local to a call. Optional UTF-16 source locates original method text;
 // JS object identity and callbacks stay outside the ABI.
 #include <cstdint>
@@ -14,11 +14,20 @@ enum Type : ID {
   ClassDeclaration, ClassExpression, BlockStatement, CatchClause, ForStatement,
   ForInStatement, ForOfStatement, VariableDeclaration, ImportDeclaration,
   AssignmentPattern, RestElement, ArrayPattern, ObjectPattern, IfStatement,
-  MethodDefinition, Property, ClassBody, CallExpression, NewExpression
+  MethodDefinition, Property, ClassBody, CallExpression, NewExpression,
+  MemberExpression, OptionalMemberExpression, PropertyDefinition, FieldDefinition,
+  LabeledStatement, BreakStatement, ContinueStatement, MetaProperty,
+  ImportSpecifier, ExportSpecifier, ThisExpression, ExpressionStatement,
+  ReturnStatement, ThrowStatement, DebuggerStatement, DoWhileStatement,
+  ExportDefaultDeclaration, ExportNamedDeclaration, ExportAllDeclaration,
+  ImportExpression, AssignmentExpression, VariableDeclarator, TaggedTemplateExpression,
+  UnaryExpression, Program
 };
 enum Key : ID { Generic, Id, Body, Params, Object, Discriminant, Cases, Param,
-  Declarations, Specifiers, Local, Left, Argument, Elements, Properties, Value, Callee };
-enum NodeFlag : ID { Async=1, Generator=2, Var=4, UseStrict=8, UseAsm=16, Target=32, Eval=64, Static=128, Method=256, Accessor=512, Shorthand=1024, Optional=2048, PromiseName=4096 };
+  Declarations, Specifiers, Local, Left, Argument, Elements, Properties, Value, Callee,
+  PropertyKey, KeyName, Tag, Right, Declaration, Source, Meta, Init };
+enum NodeFlag : ID { Async=1, Generator=2, Var=4, UseStrict=8, UseAsm=16, Target=32, Eval=64, Static=128, Method=256, Accessor=512, Shorthand=1024, Optional=2048, PromiseName=4096,
+  Computed=8192, NamingAssignment=16384, Delete=32768, ImportMeta=65536 };
 enum ScopeFlag : ID { Strict=1, FunctionBody=2, Parameters=4, PreserveEval=8 };
 enum Kind : ID { Function, Block, With };
 struct Node { ID type, name, flags, parent, first, next, key, start, end; };
@@ -39,7 +48,7 @@ struct Edges { ID first,next,key; };
 static_assert(sizeof(Edges)==12);
 static std::vector<Edges> edges;
 static std::vector<ID> prepare_nodes,eval_nodes,worker_nodes;
-static ID scope_header[21];
+static ID scope_header[24];
 static_assert(sizeof(Node)==36 && sizeof(Scope)==28 && sizeof(Info)==16 && sizeof(SourceEntry)==12);
 
 static ID child(ID node, ID key) {
@@ -205,6 +214,8 @@ static void analyze_nodes(std::u16string_view source,bool sources) {
 }
 }
 
+#include "rewrite_plan.cpp"
+
 extern "C" {
 uint32_t reserve_scope_nodes(uint32_t count) {
   javascript_scopes::nodes.resize(count); return javascript_scopes::pointer(javascript_scopes::nodes);
@@ -223,6 +234,7 @@ uint32_t *build_scopes(uint32_t count, uint32_t module, uint32_t strict, uint32_
   build(1,root,module);
   source_entries.clear();
   analyze_nodes(std::u16string_view(reinterpret_cast<const char16_t*>(source),length),sources);
+  plan_rewrites(std::u16string_view(reinterpret_cast<const char16_t*>(source),length));
   scope_header[0]=pointer(scopes); scope_header[1]=scopes.size(); scope_header[2]=pointer(info);
   scope_header[3]=pointer(bindings); scope_header[4]=bindings.size(); scope_header[5]=pointer(legacy); scope_header[6]=legacy.size();
   scope_header[7]=pointer(globals); scope_header[8]=globals.size(); scope_header[9]=pointer(declarations); scope_header[10]=declarations.size();
@@ -231,6 +243,7 @@ uint32_t *build_scopes(uint32_t count, uint32_t module, uint32_t strict, uint32_
   scope_header[15]=pointer(prepare_nodes);scope_header[16]=prepare_nodes.size();
   scope_header[17]=pointer(eval_nodes);scope_header[18]=eval_nodes.size();
   scope_header[19]=pointer(worker_nodes);scope_header[20]=worker_nodes.size();
+  scope_header[21]=pointer(rewrite_program);scope_header[22]=rewrite_program.size();scope_header[23]=0;
   return scope_header;
 }
 }

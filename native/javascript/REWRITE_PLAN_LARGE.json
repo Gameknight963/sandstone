@@ -1,0 +1,269 @@
+{
+  "date": "2026-12-01T09:50:16.421Z",
+  "node": "v25.9.0",
+  "cpu": "AMD Ryzen 9 3900X 12-Core Processor            ",
+  "os": "win32 10.0.19045",
+  "previousRevision": "702275c",
+  "currentRevision": "702275ca0fa629afe28b8804241733fd6278eaa7",
+  "source": {
+    "file": ".temp/geogebra-current.cache.js",
+    "sha256": "bc03423445422ac07cf0b766bdff41dd55baf2a20542e40f0befef247efc1d3f",
+    "bytes": 7941698
+  },
+  "snapshots": {
+    "previous": {
+      "src/frame/rewrite/javascript.mjs": "3f93694f24daa1ef239d259c64dc931bf2736d7e7543310e82a2dc30cdfd7745",
+      "src/frame/rewrite/source_edits.mjs": "8c7b93301dd020cb9b244239d8feb70c2eccb677a6b6180b69c240f6f84edd4c",
+      "src/frame/rewrite/worker_loaders.mjs": "a394b24659d343c4c0adc2f6d30f2b1bd4a97560cb1d2158a07e3f89da445022",
+      "src/native/css.mjs": "cb76bee510ac361f820ad1463e0b1adac5fd208a77b10ba32ea26daa2469500c",
+      "src/native/css_bridge.mjs": "8b99b3454e7552e7ea766f2f2d96f547f4532a0d856f9b9ed87f269c5b91dce0",
+      "src/native/scope_bridge.mjs": "96a1eea7b746ae170e45179eec5faa78540abd41602d85e0569065966b2a446b"
+    },
+    "current": {
+      "src/frame/rewrite/javascript.mjs": "c27fcdeee0a49c922cf8f71c252213415de33809968babb650397e654eb3dc4d",
+      "src/frame/rewrite/source_edits.mjs": "8c7b93301dd020cb9b244239d8feb70c2eccb677a6b6180b69c240f6f84edd4c",
+      "src/frame/rewrite/worker_loaders.mjs": "a394b24659d343c4c0adc2f6d30f2b1bd4a97560cb1d2158a07e3f89da445022",
+      "src/native/css.mjs": "cb76bee510ac361f820ad1463e0b1adac5fd208a77b10ba32ea26daa2469500c",
+      "src/native/css_bridge.mjs": "8b99b3454e7552e7ea766f2f2d96f547f4532a0d856f9b9ed87f269c5b91dce0",
+      "src/native/scope_bridge.mjs": "d7c6418cea0cd1d86021842f53661f736853570bce9a249453cfe7b1230276e4"
+    }
+  },
+  "binarySha256": {
+    "previous": "63a6ec24d75b1d247a05fcad9134885ff03f645e1b77f33218aab11454178ff7",
+    "current": "757525a744707bedd78aecfc696ef5ccc7c67269c656d4dc30fc7ca6bd781aa7"
+  },
+  "method": {
+    "freshProcessesPerVariant": 2,
+    "warmups": 0,
+    "rewritesPerProcess": 1,
+    "order": "previous/current then current/previous",
+    "timing": "complete rewrite and UTF-8 output hashing; excludes imports, file reads and native initialization",
+    "memory": "process and WASM snapshots after rewriting; not peak memory"
+  },
+  "results": [
+    {
+      "variant": "previous",
+      "ms": 9023.4056,
+      "sourceUnits": 7941698,
+      "outputUnits": 11350848,
+      "sourceSha256": "bc03423445422ac07cf0b766bdff41dd55baf2a20542e40f0befef247efc1d3f",
+      "outputSha256": "3b7bdcb72f03a570fa03aaa3fda967ba902a5e768cc2967d0a93967ce3f6a528",
+      "memory": {
+        "rss": 1588219904,
+        "heapTotal": 1029558272,
+        "heapUsed": 890362352,
+        "external": 482915257,
+        "arrayBuffers": 95590375
+      },
+      "status": {
+        "ready": true,
+        "busy": false,
+        "memory_bytes": 362283008,
+        "calls": {
+          "scan": 0,
+          "prepare": 0,
+          "restore": 0,
+          "restoreParts": 0,
+          "apply": 0,
+          "srcset": 0,
+          "applySrcset": 0,
+          "scopes": 1,
+          "astIndex": 1,
+          "sourceEntries": 1,
+          "javascript": 1,
+          "javascriptEval": 0,
+          "javascriptBegin": 0,
+          "javascriptUpdate": 1,
+          "javascriptClose": 1
+        },
+        "javascript_buffers": {
+          "opened": 1,
+          "closed": 1,
+          "active": 0,
+          "source_units": 7941698,
+          "replacement_units": 3686224,
+          "renders": 1,
+          "generated_evals": 0,
+          "generated_units": 0
+        },
+        "text_uploads": {
+          "ascii": 1,
+          "utf16": 0,
+          "ascii_units": 7941698,
+          "utf16_units": 0,
+          "minimum_units": 65536
+        },
+        "minimum_units": 4096,
+        "minimum_resources": 64
+      }
+    },
+    {
+      "variant": "current",
+      "ms": 10080.2257,
+      "sourceUnits": 7941698,
+      "outputUnits": 11350848,
+      "sourceSha256": "bc03423445422ac07cf0b766bdff41dd55baf2a20542e40f0befef247efc1d3f",
+      "outputSha256": "3b7bdcb72f03a570fa03aaa3fda967ba902a5e768cc2967d0a93967ce3f6a528",
+      "memory": {
+        "rss": 1557999616,
+        "heapTotal": 996528128,
+        "heapUsed": 891625176,
+        "external": 485200793,
+        "arrayBuffers": 97875911
+      },
+      "status": {
+        "ready": true,
+        "busy": false,
+        "memory_bytes": 362283008,
+        "calls": {
+          "scan": 0,
+          "prepare": 0,
+          "restore": 0,
+          "restoreParts": 0,
+          "apply": 0,
+          "srcset": 0,
+          "applySrcset": 0,
+          "scopes": 1,
+          "astIndex": 1,
+          "sourceEntries": 1,
+          "javascript": 1,
+          "javascriptEval": 0,
+          "javascriptBegin": 0,
+          "javascriptUpdate": 1,
+          "javascriptClose": 1
+        },
+        "javascript_buffers": {
+          "opened": 1,
+          "closed": 1,
+          "active": 0,
+          "source_units": 7941698,
+          "replacement_units": 3686224,
+          "renders": 1,
+          "generated_evals": 0,
+          "generated_units": 0
+        },
+        "text_uploads": {
+          "ascii": 1,
+          "utf16": 0,
+          "ascii_units": 7941698,
+          "utf16_units": 0,
+          "minimum_units": 65536
+        },
+        "minimum_units": 4096,
+        "minimum_resources": 64
+      }
+    },
+    {
+      "variant": "current",
+      "ms": 9897.681,
+      "sourceUnits": 7941698,
+      "outputUnits": 11350848,
+      "sourceSha256": "bc03423445422ac07cf0b766bdff41dd55baf2a20542e40f0befef247efc1d3f",
+      "outputSha256": "3b7bdcb72f03a570fa03aaa3fda967ba902a5e768cc2967d0a93967ce3f6a528",
+      "memory": {
+        "rss": 1592709120,
+        "heapTotal": 1030868992,
+        "heapUsed": 891395232,
+        "external": 485200793,
+        "arrayBuffers": 97875911
+      },
+      "status": {
+        "ready": true,
+        "busy": false,
+        "memory_bytes": 362283008,
+        "calls": {
+          "scan": 0,
+          "prepare": 0,
+          "restore": 0,
+          "restoreParts": 0,
+          "apply": 0,
+          "srcset": 0,
+          "applySrcset": 0,
+          "scopes": 1,
+          "astIndex": 1,
+          "sourceEntries": 1,
+          "javascript": 1,
+          "javascriptEval": 0,
+          "javascriptBegin": 0,
+          "javascriptUpdate": 1,
+          "javascriptClose": 1
+        },
+        "javascript_buffers": {
+          "opened": 1,
+          "closed": 1,
+          "active": 0,
+          "source_units": 7941698,
+          "replacement_units": 3686224,
+          "renders": 1,
+          "generated_evals": 0,
+          "generated_units": 0
+        },
+        "text_uploads": {
+          "ascii": 1,
+          "utf16": 0,
+          "ascii_units": 7941698,
+          "utf16_units": 0,
+          "minimum_units": 65536
+        },
+        "minimum_units": 4096,
+        "minimum_resources": 64
+      }
+    },
+    {
+      "variant": "previous",
+      "ms": 10161.409800000001,
+      "sourceUnits": 7941698,
+      "outputUnits": 11350848,
+      "sourceSha256": "bc03423445422ac07cf0b766bdff41dd55baf2a20542e40f0befef247efc1d3f",
+      "outputSha256": "3b7bdcb72f03a570fa03aaa3fda967ba902a5e768cc2967d0a93967ce3f6a528",
+      "memory": {
+        "rss": 1588985856,
+        "heapTotal": 1029820416,
+        "heapUsed": 890394240,
+        "external": 482915257,
+        "arrayBuffers": 95590375
+      },
+      "status": {
+        "ready": true,
+        "busy": false,
+        "memory_bytes": 362283008,
+        "calls": {
+          "scan": 0,
+          "prepare": 0,
+          "restore": 0,
+          "restoreParts": 0,
+          "apply": 0,
+          "srcset": 0,
+          "applySrcset": 0,
+          "scopes": 1,
+          "astIndex": 1,
+          "sourceEntries": 1,
+          "javascript": 1,
+          "javascriptEval": 0,
+          "javascriptBegin": 0,
+          "javascriptUpdate": 1,
+          "javascriptClose": 1
+        },
+        "javascript_buffers": {
+          "opened": 1,
+          "closed": 1,
+          "active": 0,
+          "source_units": 7941698,
+          "replacement_units": 3686224,
+          "renders": 1,
+          "generated_evals": 0,
+          "generated_units": 0
+        },
+        "text_uploads": {
+          "ascii": 1,
+          "utf16": 0,
+          "ascii_units": 7941698,
+          "utf16_units": 0,
+          "minimum_units": 65536
+        },
+        "minimum_units": 4096,
+        "minimum_resources": 64
+      }
+    }
+  ]
+}

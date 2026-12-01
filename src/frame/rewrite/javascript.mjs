@@ -3,8 +3,9 @@ import {function_source_entries} from './function_sources.mjs';
 import {static_module_type} from '../module_attributes.mjs';
 import {worker_loader_imports} from './worker_loaders.mjs';
 import {native_javascript_scopes} from '../../native/css.mjs';
+import {rewrite_actions as R} from '../../native/scope_bridge.mjs';
+import {javascript_rewrite_actions} from './javascript_actions.mjs';
 import {create_source_renderer} from './source_edits.mjs';
-const terminated_nodes=new Set(['ExpressionStatement','VariableDeclaration','ReturnStatement','ThrowStatement','BreakStatement','ContinueStatement','DebuggerStatement','DoWhileStatement','PropertyDefinition','FieldDefinition']);
 
 class Scope {
   constructor(parent, kind) { this.parent = parent; this.kind = kind; this.names = new Set(); this.lexical=new Set();this.strict=parent?.strict??false; }
@@ -184,6 +185,7 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
     for(const id of declared)declarations.push({node:nodes[id],parent:parents[id]});
   }else build(ast,root);
   const workerImports=new WeakSet();
+  let adaptedWorkers=false;
   if(workerLoaders&&!module)for(const entry of worker_loader_imports(ast,nativeScopes)){
     const scope=scopes.get(entry.imported.callee);let dynamic=false;
     for(let current=scope;current;current=current.parent)if(current.kind==='with')dynamic=true;
@@ -200,12 +202,14 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
         edits.push([parameter.start,parameter.start,bare?'(':'']);edits.push([parameter.end,parameter.end,','+failed+'=undefined'+(bare?')':'')]);
       }
       workerImports.add(entry.callback);
+      adaptedWorkers=true;
       edits.push([entry.metadata.start,entry.metadata.start,`${runtimeContext}.__load_worker_scripts__([${entry.url}],${entry.loaded},${failed},()=>{`]);
       edits.push([entry.metadata.end,entry.imported.start,';']);edits.push([entry.imported.end,entry.callback.end,';})']);
       continue;
     }
     if(dynamic||scope?.has('importScripts')||scope?.owner(entry.failed)!==scopes.get(entry.failedReference)?.owner(entry.failed))continue;
     workerImports.add(entry.imported);workerImports.add(entry.callback);
+    adaptedWorkers=true;
     edits.push([entry.start,entry.end,`${runtimeContext}.__load_worker_scripts__([${entry.url}],${entry.loaded},${entry.failed},${globalName}.importScripts)${entry.statement?';':''}`]);
   }
   const targets=new WeakSet(),defaultShorthands=new WeakSet(),hoisted=new Set(),movedInitializers=[];
@@ -418,9 +422,12 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
   };
   let with_index=0;
   const with_name=()=>{let name;do{name='__sandstone_with_'+(++with_index)}while(identifiers.has(name)||source.includes(name));return name};
-  function visit(node, parent, key, inWith=false,withToken=null) {
+  function visit(node, parent, key, inWith=false,withToken=null,instruction=0) {
     if(workerImports.has(node))return;
-    if(untouchedAsm(node))return;
+    const planned=nativeScopes&&!adaptedWorkers;
+    if(planned&&!instruction)instruction=nativeScopes.entry(node);
+    const action=planned?nativeScopes.action(instruction):javascript_rewrite_actions(node,parent,key,names);
+    if(action&R.skipAsm||!planned&&untouchedAsm(node))return;
     const initialize=functionScopes.get(node)?.evalInitializeEdit;
     if(initialize&&withToken)initialize[2]=initialize[2].replace(runtimeContext+'.__eval_scope__()',withToken+'.context.__eval_scope__()');
     const legacy=legacy_publications.get(node);
@@ -439,11 +446,11 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
         edits.push([offset,offset,statement,-1]);
       }
     }
-    if(node.type==='FunctionExpression'&&node.id&&aliasOwner(node.id)){
+    if(action&R.function&&node.type==='FunctionExpression'&&node.id&&aliasOwner(node.id)){
       edits.push([node.start,node.start,'('+runtime+'.__eval_function__((']);edits.push([node.end,node.end,')))']);
     }
     if(legacy&&withToken)legacy.publication[2]=`;var {}=(${globalName===contextName?withToken+'.context.'+legacy.name+'='+legacy.name:withToken+'.context.__publish_legacy_function__('+JSON.stringify(legacy.name)+','+legacy.name+')'});${legacy.implicit?'}':''}`;
-    if(node.type==='WithStatement'&&!preserveWith){
+    if(action&R.with&&!preserveWith){
       const token=with_name(),runtime=withToken?withToken+'.context':withContext;
       withScopes.get(node).token=token;
       const anchor=renameEval;
@@ -471,13 +478,11 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
       visit(node.object,node,'object',inWith,withToken);visit(node.body,node,'body',true,token);return;
     }
     if(direct_calls.has(node))pending_evals.push({node,withToken});
-    const for_binding=node.type==='VariableDeclaration'&&(parent?.type==='ForStatement'&&key==='init'||['ForInStatement','ForOfStatement'].includes(parent?.type)&&key==='left');
-    const default_expression=node.type==='ExportDefaultDeclaration'&&!['FunctionDeclaration','ClassDeclaration'].includes(node.declaration.type);
     // Mapping this introduces a leading parenthesis. Preserve the parser's
     // original ASI boundaries so it cannot turn the next statement into a call
     // on a preceding initializer, return value or field expression.
-    if(!for_binding&&(terminated_nodes.has(node.type)||default_expression)&&source[node.end-1]!==';')edits.push([node.end,node.end,';',1]);
-    if (resolve && ["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration"].includes(node.type) && node.source) {
+    if(action&R.terminate&&source[node.end-1]!==';')edits.push([node.end,node.end,';',1]);
+    if (resolve && action&R.staticImport) {
       const type=static_module_type(node),namespace=node.specifiers?.find(specifier=>specifier.type==='ImportNamespaceSpecifier');
       const bridge=(namespace||node.type==='ExportAllDeclaration'&&node.exported)&&resolveNamespace?.(node.source.value,type);
       if(bridge){
@@ -491,54 +496,49 @@ export function rewrite_source(source, globals, {module = false, url,importRefer
       edits.push([node.source.start, node.source.end, JSON.stringify(resolve(node.source.value,type))]);
       if (stripAttributes && node.attributes?.length) edits.push([node.source.end, node.end, ";"]);
     }
-    if ((url||dynamicImport) && node.type === "ImportExpression") {
+    if ((url||dynamicImport) && action&R.dynamicImport) {
       edits.push([node.start, node.start + 6, `${withToken?withToken+'.context':contextName}.__import__.bind(null,${dynamicImport?'null':JSON.stringify(importReferrer)})`]);
     }
-    if (url && node.type === "MetaProperty" && node.meta.name === "import") {
+    if (url && action&R.importMeta) {
       edits.push([node.start, node.end, `${contextName}.__module_meta__(${JSON.stringify(url)})`]);
       return;
     }
-    const aliasInferred=(node.type==='AssignmentExpression'&&['=','||=','&&=','??='].includes(node.operator)||node.type==='AssignmentPattern')&&node.left.type==='Identifier'&&aliasOwner(node.left)&&!virtual_variable(node.left);
-    if(node.type==='VariableDeclarator'&&node.id.type==='Identifier'&&aliasOwner(node.id)&&!virtual_variable(node.id)&&node.init)inferred_name(node.init,'eval');
-    const inferred=aliasInferred||(node.type==='AssignmentExpression'&&['=','||=','&&=','??='].includes(node.operator)||node.type==='AssignmentPattern')&&node.left.type==='Identifier'&&names.has(node.left.name)&&!bindings.has(node.left)&&(!scopes.get(node.left).has(node.left.name)||virtual_variable(node.left));
+    const assignmentName=action&R.assignmentName;
+    const aliasInferred=assignmentName&&aliasOwner(node.left)&&!virtual_variable(node.left);
+    if(action&R.variableName&&aliasOwner(node.id)&&!virtual_variable(node.id))inferred_name(node.init,'eval');
+    const inferred=aliasInferred||assignmentName&&names.has(node.left.name)&&!bindings.has(node.left)&&(!scopes.get(node.left).has(node.left.name)||virtual_variable(node.left));
     if(inferred){
       inferred_name(node.right,node.left.name);
       if(node.type==='AssignmentPattern'&&parent?.type==='Property'&&parent.shorthand)defaultShorthands.add(node.left);
     }
-    if(node.type==='Identifier'&&aliasOwner(node)&&(!virtual_variable(node)||withAliasVariables.has(node.name)&&scopes.get(node).owner(node.name)===root||bindings.has(node)&&!targets.has(node))){
-      let reference=true;
-      if((parent?.type==='MemberExpression'||parent?.type==='OptionalMemberExpression')&&key==='property'&&!parent.computed)reference=false;
-      if(['Property','MethodDefinition','PropertyDefinition','FieldDefinition'].includes(parent?.type)&&key==='key'&&!parent.computed)reference=false;
-      if(['LabeledStatement','BreakStatement','ContinueStatement','MetaProperty','ImportSpecifier','ExportSpecifier'].includes(parent?.type))reference=false;
-      if(reference){
-        const shorthand=parent?.type==='Property'&&parent.shorthand&&key==='value'||aliasDefaults.has(node);
-        const value=bindings.has(node)&&!targets.has(node)?evalAliasName:alias_reference(node,withToken,parent?.type==='UnaryExpression'&&parent.operator==='delete').value;
+    if(action&R.evalIdentifier&&aliasOwner(node)&&(!virtual_variable(node)||withAliasVariables.has(node.name)&&scopes.get(node).owner(node.name)===root||bindings.has(node)&&!targets.has(node))){
+      if(action&R.reference){
+        const shorthand=action&R.shorthand||aliasDefaults.has(node);
+        const value=bindings.has(node)&&!targets.has(node)?evalAliasName:alias_reference(node,withToken,!!(action&R.delete)).value;
         edits.push([node.start,node.end,(shorthand?'eval: ':'')+value]);
       }
-    }else if (node.type === "ThisExpression"&&rewriteThis) {
+    }else if (action&R.this&&rewriteThis) {
       edits.push([node.start, node.end, `(${withToken?withToken+'.context.__get_this__':thisName}(this,${scopes.get(node).strict}))`]);
-    } else if (node.type === "Identifier" && names.has(node.name) && (targets.has(node)||!bindings.has(node)&&(!scopes.get(node).has(node.name)||virtual_variable(node)))) {
-      let reference = true;
-      if ((parent?.type === "MemberExpression" || parent?.type === "OptionalMemberExpression") && key === "property" && !parent.computed) reference = false;
-      if (["Property", "MethodDefinition", "PropertyDefinition", "FieldDefinition"].includes(parent?.type) && key === "key" && !parent.computed) reference = false;
-      if (["LabeledStatement", "BreakStatement", "ContinueStatement", "MetaProperty", "ImportSpecifier", "ExportSpecifier"].includes(parent?.type)) reference = false;
+    } else if (action&R.globalIdentifier && (targets.has(node)||!bindings.has(node)&&(!scopes.get(node).has(node.name)||virtual_variable(node)))) {
+      let reference = !!(action&R.reference);
       if(preserveWith&&inWith)reference=false;
       if(preserveGlobalScope&&node.name!=='eval')reference=false;
       if(preserveDirectEval&&node.name==='eval'&&parent?.type==='CallExpression'&&key==='callee'&&!parent.optional)reference=false;
       if (reference) {
-        const shorthand = parent?.type === "Property" && parent.shorthand && key === "value";
-        const fallback=eval_reference(node,node.name,withToken?withToken+'.context.__globals__':globalName,parent?.type==='UnaryExpression'&&parent.operator==='delete',withToken);
+        const shorthand = action&R.shorthand;
+        const fallback=eval_reference(node,node.name,withToken?withToken+'.context.__globals__':globalName,!!(action&R.delete),withToken);
         const base=withToken?`${withToken}.reference(${JSON.stringify(node.name)},${scopes.get(node).strict},${fallback})`:fallback;
         const value=(withToken||eval_scopes(scopes.get(node)).length?'('+base+')':base)+'.'+node.name;
         // An identifier call has no property receiver. Native global methods
         // already bind their required Window; authored strict functions must
         // receive undefined here, including optional calls and template tags.
-        const unbound=parent?.type==='CallExpression'&&key==='callee'||parent?.type==='TaggedTemplateExpression'&&key==='tag';
+        const unbound=action&R.unbound;
         const expression=unbound?(withToken?`${withToken}.callee(${JSON.stringify(node.name)},${scopes.get(node).strict},${fallback})`:'(0,'+value+')'):value;
         edits.push([node.start, node.end, `${shorthand||defaultShorthands.has(node) ? node.name + ": " : ""}${expression}`]);
       }
     }
-    walkChildren(node, (child, childKey) => visit(child, node, childKey,inWith||node.type==='WithStatement'&&childKey==='body',withToken));
+    if(planned)nativeScopes.visitChildren(instruction,(child,childKey,originalParent,childInstruction)=>visit(child,originalParent,childKey,inWith||node.type==='WithStatement'&&childKey==='body',withToken,childInstruction));
+    else walkChildren(node, (child, childKey) => visit(child, node, childKey,inWith||node.type==='WithStatement'&&childKey==='body',withToken));
   }
   visit(ast,undefined,undefined,!!evalContext?.withToken,evalContext?.withToken||null);
   sourceRenderer=create_source_renderer(source,edits,nativeScopes?.script,!!nativeScopes&&pending_evals.length>0);
