@@ -25,7 +25,7 @@ internal sealed partial class SiteWorkflows(BrowserSession session, string servi
     }
     public Task<JsonNode> RunAsync(string id) => id switch
     {
-        "discord" => DiscordAsync(), "hls" or "hls-aes" => HlsAsync(id == "hls-aes"),
+        "discord" => DiscordAsync(), "hls" or "hls-aes" => HlsAsync(id == "hls-aes"), "audio-worklet" => AudioWorkletAsync(),
         "photopea" => PhotopeaAsync(), "geogebra" => GeoGebraAsync(), "desmos" => DesmosAsync(),
         "jspaint" => JsPaintAsync(), "mermaid" => MermaidAsync(), "diagrams" => DiagramsAsync(),
         "excalidraw" => ExcalidrawAsync(), "tldraw" => TldrawAsync(), "openstreetmap" => OpenStreetMapAsync(),

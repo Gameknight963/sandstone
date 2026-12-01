@@ -52,6 +52,7 @@ const bundles = [
       new webpack.BannerPlugin({banner:frame_realm.footer,raw:true,entryOnly:true,footer:true})
     ],
     module: {rules:[
+      {resourceQuery:/worklet-source/,type:'asset/source'},
       {resource:/dist[\\/]sandstone_worker_bundler\.js$/,type:'asset/source'},
       {resource:/vendor[\\/]native[\\/]css\.wasm$/,type:'asset/inline',generator:{dataUrl:{mimetype:'application/wasm'}}}
     ]},

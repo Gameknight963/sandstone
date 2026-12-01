@@ -1,5 +1,11 @@
 [
   {
+    "id": "audio-worklet",
+    "url": "https://googlechromelabs.github.io/web-audio-samples/audio-worklet/basic/hello-audio-worklet/",
+    "editor": true,
+    "timeout": 60000
+  },
+  {
     "id": "tldraw",
     "url": "https://www.tldraw.com/",
     "editor": true,

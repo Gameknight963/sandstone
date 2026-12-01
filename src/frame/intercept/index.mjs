@@ -10,6 +10,7 @@ export * as function from "./function.mjs";
 import './crypto.mjs';
 import './fonts.mjs';
 import './media_session.mjs';
+import './worklet.mjs';
 import './links.mjs';
 import './focus.mjs';
 import './open.mjs';

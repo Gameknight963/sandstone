@@ -8,6 +8,20 @@ namespace Sandstone.BrowserTests.Workflows;
 
 internal sealed partial class SiteWorkflows
 {
+    private async Task<JsonNode> AudioWorkletAsync()
+    {
+        await session.ExecuteAsync("globalThis.workletNodes=[];const NativeAudioWorkletNode=AudioWorkletNode;globalThis.AudioWorkletNode=new Proxy(NativeAudioWorkletNode,{construct(target,args,constructor){const node=Reflect.construct(target,args,constructor);workletNodes.push(node);return node;}});true");
+        var button = Surface.Locator("#button-start");
+        await button.ClickAsync();
+        await Wait("workletNodes.length===1&&workletNodes[0].context.state==='running'");
+        await session.ExecuteAsync("globalThis.workletAnalyser=workletNodes[0].context.createAnalyser();workletNodes[0].connect(workletAnalyser);true");
+        await Wait("(()=>{const samples=new Float32Array(workletAnalyser.fftSize);workletAnalyser.getFloatTimeDomainData(samples);return samples.some(value=>Math.abs(value)>.1)})()");
+        await button.ClickAsync(); await Wait("workletNodes[0].context.state==='suspended'");
+        await button.ClickAsync(); await Wait("workletNodes[0].context.state==='running'");
+        Assert.Equal(1, await Read<int>("workletNodes.length"));
+        await session.ExecuteAsync("workletNodes[0].context.close().then(()=>true)");
+        return Json(new { started = true, signal = true, paused = true, resumed = true, processors = 1 });
+    }
     private async Task<JsonNode> SvgOmgAsync()
     {
         const string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"80\" viewBox=\"0 0 120 80\"><!--discard--><metadata>test metadata</metadata><g><rect width=\"120\" height=\"80\" fill=\"#ff0000\"/></g></svg>";
