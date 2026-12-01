@@ -5,6 +5,7 @@ import {listen_runtime} from './runtime_events.mjs';
 import * as loader from './loader.mjs';
 import {event_handler,event_handler_value,event_target} from './event_identity.mjs';
 import {with_event_scope} from '../event_scope.mjs';
+import {wrap_frame_document} from './document_identity.mjs';
 
 const states=new WeakMap(),supported=new Set(),forwarded=new Set(),nativeHandlers=new WeakMap();
 let assigning=0;
@@ -12,21 +13,25 @@ const attributes=globalThis.Element&&Object.getOwnPropertyDescriptor(Element.pro
 const attrValue=globalThis.Attr&&Object.getOwnPropertyDescriptor(Attr.prototype,'value').get;
 const ownerDocument=globalThis.Node&&Object.getOwnPropertyDescriptor(Node.prototype,'ownerDocument').get;
 const children=globalThis.Node&&Object.getOwnPropertyDescriptor(Node.prototype,'childNodes').get;
+const formOwners=['HTMLButtonElement','HTMLFieldSetElement','HTMLInputElement','HTMLObjectElement','HTMLOutputElement','HTMLSelectElement','HTMLTextAreaElement']
+  .map(name=>globalThis[name]&&Object.getOwnPropertyDescriptor(globalThis[name].prototype,'form')?.get).filter(Boolean);
+function form_owner(element){for(const get of formOwners)try{return get.call(element);}catch{}return null;}
 const forwards_to_window=element=>element instanceof HTMLBodyElement||element instanceof HTMLFrameSetElement;
 const forwarding_document=(element,name)=>forwarded.has(name)&&forwards_to_window(element)?ownerDocument.call(element):undefined;
 // Parser-created bodies are prepared in a document with no Window. Install
 // their forwarded handlers once adoption gives them the live parser document.
 // Ordinary DOM adoption must retain native inactive-handler behavior.
-export function activate_parser_event_attributes(node){
+export function activate_parser_event_attributes(node,{adopted=false}={}){
   if(!globalThis.Node||!(node instanceof Node))return;
   const pending=[node];
   while(pending.length){
     const current=pending.pop();
-    if(current instanceof Element&&forwards_to_window(current))rewrite_event_attributes(current,true);
+    if(current instanceof Element&&forwards_to_window(current))rewrite_event_attributes(current,adopted?'adopted':true);
     for(const child of children.call(current))pending.push(child);
   }
 }
 function entries(element){let value=states.get(element);if(!value){value=new Map();states.set(element,value);}return value;}
+function native_handler(element,name){for(let owner=Object.getPrototypeOf(element);owner;owner=Object.getPrototypeOf(owner)){const property=nativeHandlers.get(owner)?.get(name);if(property)return property;}}
 export function rewrite_event_attributes(element,activate=false){
   if(!(element instanceof Element)||is_inert_node(element))return;
   const handlers=entries(element);
@@ -35,13 +40,24 @@ export function rewrite_event_attributes(element,activate=false){
     if(attribute.namespaceURI!==null||!supported.has(name))continue;
     const source=attrValue.call(attribute);
     const forwardingDocument=forwarding_document(element,name),previous=handlers.get(name);
-    if(previous?.source===source&&(!activate||previous.forwardingDocument===forwardingDocument))continue;
+    const property=native_handler(element,name);
+    // Parsing/adoption can replace a prepared property with the browser's
+    // original attribute handler even though the attribute text is unchanged.
+    if(previous?.source===source&&(!activate||previous.forwardingDocument===forwardingDocument)&&
+      (!property||event_handler_value(property.get.call(element))===previous.handler))continue;
+    // Firefox activates some body handlers during adoption. Translate those
+    // newly active handlers, while retaining native inactivity in other cases.
+    if(activate==='adopted'&&!property?.get.call(element))continue;
     let compiled;
     const handler=function(...args){
       if(loader.site_settings.allow_js===false)return;
       return with_event_scope(args[0],true,()=>{
         const parameters=name==='onerror'&&(element instanceof HTMLBodyElement||element instanceof HTMLFrameSetElement)?'event,source,lineno,colno,error':'event';
-        compiled ||= run_script('(function('+parameters+'){\n'+source+'\n})');
+        // Inline handlers have document, form-owner and element object scopes.
+        // Compiling an ordinary function loses assignments such as
+        // onload="rel='stylesheet'", silently leaving preloads inactive.
+        compiled ||= run_script('(function(){with(this[0]){with(this[1]){with(this[2]){return function('+parameters+'){\n'+source+'\n};}}}})')
+          .call([wrap_frame_document(ownerDocument.call(element)),form_owner(element)||Object.create(null),element]);
         try{
           const result=compiled.apply(event_target(this),args);
           // Virtual default actions mask their own physical cancellation.
@@ -52,10 +68,7 @@ export function rewrite_event_attributes(element,activate=false){
     };
     assigning++;
     try{
-      for(let owner=Object.getPrototypeOf(element);owner;owner=Object.getPrototypeOf(owner)){
-        const setter=nativeHandlers.get(owner)?.get(name);
-        if(setter){setter.call(element,handler);break;}
-      }
+      property?.set.call(element,handler);
     }finally{assigning--;}
     handlers.set(name,{source,handler,forwardingDocument});
   }
@@ -75,7 +88,7 @@ if(globalThis.Element){
         if(!key.startsWith('on')||!property?.get||!property.set||keys.has(key))continue;
         keys.add(key);supported.add(key);
         if(owner===globalThis.HTMLBodyElement?.prototype||owner===globalThis.HTMLFrameSetElement?.prototype)forwarded.add(key);
-        let setters=nativeHandlers.get(owner);if(!setters){setters=new Map();nativeHandlers.set(owner,setters);}setters.set(key,property.set);
+        let setters=nativeHandlers.get(owner);if(!setters){setters=new Map();nativeHandlers.set(owner,setters);}setters.set(key,property);
         Object.defineProperty(owner,key,{...property,
           get(){if(!assigning&&this instanceof Element)rewrite_event_attributes(this);return event_handler_value(property.get.call(this));},
           set(value){
@@ -89,10 +102,14 @@ if(globalThis.Element){
   }
   function mutate(element,name,operation){
     if(!(element instanceof Element)||!supported.has(name))return operation();
-    const handlers=entries(element),previous=handlers.get(name);handlers.delete(name);
+    const handlers=entries(element),previous=handlers.get(name),property=native_handler(element,name);
+    const before=property?.get.call(element);handlers.delete(name);
     let result;
     try{result=operation();}
     catch(error){if(previous)handlers.set(name,previous);throw error;}
+    // Firefox can retain a property override on a same-value attribute write;
+    // Chromium resets it. Follow the native handler rather than forcing either.
+    if(previous&&!handlers.has(name)&&getAttribute.call(element,name)===previous.source&&property?.get.call(element)===before)handlers.set(name,previous);
     // A custom-element callback may have assigned its own property handler.
     // Preserve that assignment rather than reinstalling the attribute body.
     rewrite_event_attributes(element);return result;

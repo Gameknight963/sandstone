@@ -6,9 +6,22 @@ namespace Sandstone.BrowserTests;
 
 public sealed class BrowserWorkflowTests : BrowserTest
 {
+    [Fact]
+    public async Task InlineHandlersResolveElementFormAndDocumentNames()
+    {
+        await using var session = await BrowserSession.CreateAsync(Browser, true);
+        await InstallAsync(session, """
+            <!doctype html><title>Handler scopes</title><form id="owner"><input name="answer" value="form"><button type="button" id="scope" value="element" onclick="dataset.result=value+':'+answer.value+':'+scopeDoc+':'+location.hostname;return false">Run</button></form>
+            <script>document.scopeDoc='document';globalThis.preloaded=false;</script><link href="/theme.css" rel="preload" as="style" onload="rel='stylesheet';preloaded=true">
+            """);
+        await session.WaitAsync("preloaded&&document.querySelector('link').rel==='stylesheet'");
+        await session.Surface.Locator("#scope").ClickAsync();
+        Assert.Equal("element:form:document:browser-workflow.test", await session.ReadAsync<string>("document.querySelector('#scope').dataset.result"));
+        Assert.Empty(session.DirectHttp); Assert.Empty(session.Errors);
+    }
     private static async Task InstallAsync(BrowserSession session, string html)
     {
-        await session.Page.EvaluateAsync("html=>{main_frame.on_load=()=>{};sandstone.network.session.fetch=async()=>new Response(html,{headers:{'content-type':'text/html'}});}", html);
+        await session.Page.EvaluateAsync("html=>{main_frame.on_load=()=>{};sandstone.network.session.fetch=async url=>String(url).endsWith('/theme.css')?new Response('button{color:rgb(1,2,3)}',{headers:{'content-type':'text/css'}}):new Response(html,{headers:{'content-type':'text/html'}});}", html);
         await session.NavigateAsync("https://browser-workflow.test/");
     }
     [Fact]

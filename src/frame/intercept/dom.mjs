@@ -18,6 +18,7 @@ import {install_serialization} from '../dom_serialization.mjs';
 import {is_svg_script,notify_svg_script} from '../svg_scripts.mjs';
 import {notify_script_preparation} from '../script_preparation.mjs';
 import {copy_document_encoding} from '../document_encoding.mjs';
+import {activate_parser_event_attributes} from '../event_attributes.mjs';
 const mutate_styles=(nodes,operation)=>{
   const scripts=new Set();
   for(const node of nodes)if(node instanceof Node){const parent=parent_element.call(node);if(is_svg_script(node)||node instanceof HTMLScriptElement)scripts.add(node);if(is_svg_script(parent)||parent instanceof HTMLScriptElement)scripts.add(parent);}
@@ -95,6 +96,7 @@ if (globalThis.Node) {
     if(type===2){if(!detach_media_attribute(node))detach_svg_attribute(node);}
     if(active)prepare_resources(node);
     const result=Reflect.apply(target,receiver,args);
+    if(active)activate_parser_event_attributes(node,{adopted:true});
     if(!active)pause_resources(node);
     return result;
   }});
