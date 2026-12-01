@@ -13,13 +13,28 @@
         <p id="favicon_text" style="display: none;">...</p>
         <img id="favicon_img" width="24px" height="24px">
       </div>
+      <button id="back_button" title="Back" aria-label="Back" disabled>←</button>
+      <button id="forward_button" title="Forward" aria-label="Forward" disabled>→</button>
+      <button id="reload_button" title="Reload" aria-label="Reload" disabled>↻</button>
+      <button id="home_button" title="Home" aria-label="Home">⌂</button>
       <input id="url_box" type="text" placeholder="Enter URL here..." value="sandstone://home">
       <button id="navigate_button">Submit</button>
       <button id="options_button">Options</button>
+      <button id="console_button" aria-expanded="false" aria-controls="console_div">Console</button>
       <button id="hide_ui_button" title="Hide controls">Hide</button>
     </div>
     <button id="show_ui_button" hidden title="Show controls">Show UI</button>
     <div id="frame_container"></div>
+
+    <div id="console_div" hidden role="region" aria-labelledby="console_title">
+      <div class="console_header">
+        <label id="console_title" for="eval_js_input">Console — Eval JS</label>
+        <div style="flex-grow: 1"></div>
+        <button id="eval_js_button">Run</button>
+        <button id="close_console_button" aria-label="Close console">X</button>
+      </div>
+      <textarea id="eval_js_input" spellcheck="false"></textarea>
+    </div>
 
     <div id="options_div" style="display: none;">
       <div style="display: flex;">
@@ -27,6 +42,14 @@
         <div style="flex-grow: 1"></div>
         <button id="close_options_button">X</button>
       </div>
+
+      <div class="options_tabs" role="tablist" aria-label="Options sections">
+        <button id="general_tab" role="tab" aria-selected="true" aria-controls="general_panel">General</button>
+        <button id="site_data_tab" role="tab" aria-selected="false" aria-controls="site_data_panel" tabindex="-1">Site data</button>
+        <button id="about_tab" role="tab" aria-selected="false" aria-controls="about_panel" tabindex="-1">About</button>
+      </div>
+
+      <div id="general_panel" role="tabpanel" aria-labelledby="general_tab">
       
       <div style="display: flex; gap: 8px;">
         <label for="wisp_url_input">Wisp URL:</label>
@@ -48,27 +71,22 @@
         <p id="webrtc_status" role="status" style="font-size: 12px;"></p>
       </div>
 
-      <details id="site_data_details">
-        <summary>Stored site data</summary>
-        <p id="storage_status" role="status"></p>
-        <div id="site_data_list"></div>
-      </details>
-
-      <div style="display: flex; gap: 8px;">
-        <p style="font-size: 16px;">Eval JS:</p>
-        <div style="flex-grow: 1"></div>
-        <button id="eval_js_button">Run</button>
       </div>
-      
-      <textarea id="eval_js_input"></textarea>
 
-      <div style="flex-grow: 1"></div>
+      <div id="site_data_panel" role="tabpanel" aria-labelledby="site_data_tab" hidden>
+        <input id="site_data_search" type="search" placeholder="Search sites…" aria-label="Search sites" autocomplete="off" spellcheck="false">
+        <p id="site_data_empty" role="status" hidden></p>
+        <div id="site_data_list"></div>
+      </div>
+
+      <div id="about_panel" role="tabpanel" aria-labelledby="about_tab" hidden>
       <p><a href="https://nightly.link/Gameknight963/sandstone/workflows/build.yaml/main/sandstone.zip" target="_blank" rel="noopener noreferrer">Download latest build (ZIP)</a></p>
       <p id="version_p" style="font-size: 14px;">
         <a href="https://github.com/ading2210/sandstone" target="_blank">
           <i>Sandstone <span id="version_text"></span></i>
         </a>
       </p>
+      </div>
     </div>
     <script src="dist/sandstone_frontend.js" defer></script>
   </body>

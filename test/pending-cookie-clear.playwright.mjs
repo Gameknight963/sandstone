@@ -36,8 +36,8 @@ export async function verifyPendingCookieClear(page){
     await fixture.waitForFunction(()=>!!globalThis.releaseCookieResponse&&sandstone.network.keepalives.requests.size>0);
     await fixture.evaluate(()=>{globalThis.cookieTransfer=[...sandstone.network.keepalives.requests.values()][0].completion;});
     const previous=await fixture.evaluate(()=>main_frame.document_context);
-    await fixture.getByRole('button',{name:'Options',exact:true}).click();await fixture.locator('#site_data_details').evaluate(element=>element.open=true);
-    await fixture.locator('.site_data_row').filter({hasText:/^pending-cookie-clear\.test:/}).getByRole('button',{name:'Clear cookies',exact:true}).click();
+    await fixture.getByRole('button',{name:'Options',exact:true}).click();await fixture.getByRole('tab',{name:'Site data',exact:true}).click();
+    const row=fixture.locator('.site_data_row[data-hostname="pending-cookie-clear.test"]');await row.locator('summary').click();await row.getByRole('button',{name:'Clear cookies',exact:true}).click();
     await fixture.waitForFunction(previous=>main_frame.document_context!==previous&&!main_frame.is_navigating,previous);
     await read('(async()=>{document.cookie="fresh=after; Path=/; Max-Age=3600";return true;})()');
     await fixture.waitForFunction(origin=>sandstone.controller.site_data.cookies.getCookieStringSync(origin)==='fresh=after',origin);

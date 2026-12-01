@@ -59,8 +59,8 @@ async page=>{
     await page.evaluate(url=>main_frame.navigate_to(url),other+'/page');
     const isolated=await evaluate(true,'(async()=>JSON.stringify({names:await caches.keys(),match:!!await caches.match("/worker-value")}))()');
     if(isolated!=='{"names":[],"match":false}')throw new Error('CacheStorage leaked across origins: '+isolated);
-    await page.evaluate(async()=>{await sandstone.controller.cache_storage.catalog();document.getElementById('options_button').click();document.getElementById('site_data_details').open=true;});
-    const row=page.locator('.site_data_row').filter({hasText:'cache-storage.test:'});await row.getByRole('button',{name:'Clear caches',exact:true}).click();
+    await page.evaluate(async()=>{await sandstone.controller.cache_storage.catalog();document.getElementById('options_button').click();document.getElementById('site_data_tab').click();});
+    const row=page.locator('.site_data_row[data-hostname="cache-storage.test"]');await row.locator('summary').click();await row.getByRole('button',{name:'Clear caches',exact:true}).click();
     await page.evaluate(url=>main_frame.navigate_to(url),origin+'/after-clear');
     const cleared=await evaluate(true,'(async()=>JSON.stringify({names:await caches.keys(),local:localStorage.getItem("cache-sentinel")}))()');
     if(cleared!=='{"names":[],"local":"keep"}')throw new Error('Per-site cache clearing changed unrelated storage: '+cleared);

@@ -5,7 +5,7 @@ export async function verifySiteFileClearing(page){
   fixture.on('pageerror',error=>errors.push(error.message));
   const origins=['https://files-control.test','https://files-control.test:8443','https://other-files-control.test','https://child.files-control.test'];
   const read=source=>fixture.evaluate(source=>main_frame.eval_js('(async()=>JSON.stringify(await ('+source+')))()'),source).then(JSON.parse);
-  const row=host=>fixture.locator('.site_data_row').filter({hasText:new RegExp('^'+host.replaceAll('.','\\.')+':')});
+  const row=host=>fixture.locator('.site_data_row[data-hostname="'+host+'"]');
   try{
     await fixture.goto(page.url());await fixture.waitForFunction(()=>globalThis.main_frame&&sandstone.libcurl.ready&&!main_frame.is_navigating);
     fixture.on('request',request=>{if(/^https?:/.test(request.url()))direct.push(request.url());});
@@ -17,7 +17,8 @@ export async function verifySiteFileClearing(page){
     }
     await read('(async()=>{globalThis.pendingWriter=await savedFile.createWritable({keepExistingData:true});await pendingWriter.seek(6);return true;})()');
     const token=await fixture.evaluate(()=>main_frame.document_context);
-    await fixture.getByRole('button',{name:'Options',exact:true}).click();await fixture.locator('#site_data_details').evaluate(element=>element.open=true);
+    await fixture.getByRole('button',{name:'Options',exact:true}).click();await fixture.getByRole('tab',{name:'Site data',exact:true}).click();
+    await row('files-control.test').locator('summary').click();
     await row('files-control.test').getByRole('button',{name:'Clear files',exact:true}).waitFor();
     await row('files-control.test').getByRole('button',{name:'Clear files',exact:true}).click();
     await fixture.waitForFunction(()=>sandstone.controller.site_data.list().find(site=>site.hostname==='files-control.test')?.files===undefined);
@@ -29,8 +30,9 @@ export async function verifySiteFileClearing(page){
       assert.deepEqual(await read('(async()=>{const root=await navigator.storage.getDirectory();return {names:await Array.fromAsync(root.keys()),local:localStorage.getItem("retained")};})()'),{names:index<2?[]:['saved.txt'],local:'yes'});
       if(index>=2)assert.equal(await read('(async()=>{const root=await navigator.storage.getDirectory();return await(await(await root.getFileHandle("saved.txt")).getFile()).text();})()'),index===3?'file-3-retained':'file-'+index);
     }
-    await fixture.getByRole('button',{name:'Options',exact:true}).click();await fixture.locator('#site_data_details').evaluate(element=>element.open=true);
+    await fixture.getByRole('button',{name:'Options',exact:true}).click();await fixture.getByRole('tab',{name:'Site data',exact:true}).click();
     const childToken=await fixture.evaluate(()=>main_frame.document_context);
+    await row('child.files-control.test').locator('summary').click();
     await row('child.files-control.test').getByRole('button',{name:'Clear files',exact:true}).click();
     await fixture.waitForFunction(previous=>main_frame.document_context!==previous&&!main_frame.is_navigating,childToken);
     assert.deepEqual(await read('(async()=>{const root=await navigator.storage.getDirectory();return await Array.fromAsync(root.keys());})()'),[]);

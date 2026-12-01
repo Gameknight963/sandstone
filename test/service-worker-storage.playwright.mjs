@@ -33,11 +33,11 @@ export async function verifyServiceWorkerStorage(page,{storageDenied=false}={}){
       globalThis.storageWorkerRead=job.read().then(()=>null,error=>error.name);
     },origin);
     await fixture.locator('#options_button').click();
-    await fixture.locator('#site_data_details').evaluate(element=>element.open=true);
-    const row=fixture.locator('.site_data_row').filter({hasText:'service-worker-storage.test:'}).filter({hasNotText:'another-worker-storage.test:'});
-    await row.getByText(/1 service workers/).waitFor();
+    await fixture.getByRole('tab',{name:'Site data',exact:true}).click();
+    const row=fixture.locator('.site_data_row[data-hostname="service-worker-storage.test"]');await row.locator('summary').click();
+    await row.getByRole('row',{name:/Service workers 1/}).waitFor();
     await row.getByRole('button',{name:'Clear service workers',exact:true}).click();
-    await row.getByText(/0 service workers/).waitFor();
+    await row.getByRole('row',{name:/Service workers 0/}).waitFor();
     await fixture.waitForFunction(origin=>!main_frame.is_navigating&&main_frame.url?.href===origin+'/client',origin);
     const cleared=await fixture.evaluate(async origin=>{
       const storage=sandstone.service_workers.registrations;let stale;

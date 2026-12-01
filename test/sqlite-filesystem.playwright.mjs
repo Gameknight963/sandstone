@@ -111,9 +111,9 @@ export async function verifySQLiteFiles(page,{storageDenied=false,vfs='opfs-sahp
     if(storageDenied)assert.deepEqual(await read('write'),expectedWrite);
 
     await fixture.locator('#options_button').click();
-    await fixture.locator('#site_data_details > summary').click();
+    await fixture.getByRole('tab',{name:'Site data',exact:true}).click();
     const navigation=await fixture.evaluate(()=>main_frame.navigation_id);
-    await fixture.locator('.site_data_row').filter({hasText:'sqlite-filesystem.test'}).getByRole('button',{name:'Clear files',exact:true}).click();
+    const row=fixture.locator('.site_data_row[data-hostname="sqlite-filesystem.test"]');await row.locator('summary').click();await row.getByRole('button',{name:'Clear files',exact:true}).click();
     await fixture.waitForFunction(id=>main_frame.navigation_id>id&&!main_frame.is_navigating,navigation);
     assert.deepEqual(await read('read'),empty,'Per-site file clearing must remove the SQLite database');
     assert.deepEqual(errors,[]);assert.deepEqual(direct,[]);

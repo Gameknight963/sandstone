@@ -28,8 +28,8 @@ export async function verifyActiveSiteClearing(page){
     });
     await command({key:'delayed',value:'stale'});await fixture.waitForFunction(()=>!!globalThis.heldClearWrite);
     const previous=await fixture.evaluate(()=>main_frame.document_context);
-    await fixture.getByRole('button',{name:'Options',exact:true}).click();await fixture.locator('#site_data_details').evaluate(element=>element.open=true);
-    const row=fixture.locator('.site_data_row').filter({hasText:/^embedded-clear\.test:/});
+    await fixture.getByRole('button',{name:'Options',exact:true}).click();await fixture.getByRole('tab',{name:'Site data',exact:true}).click();
+    const row=fixture.locator('.site_data_row[data-hostname="embedded-clear.test"]');await row.locator('summary').click();
     await row.getByRole('button',{name:'Clear local storage',exact:true}).click();
     await fixture.waitForFunction(previous=>main_frame.document_context!==previous&&!main_frame.is_navigating,previous,{timeout:5000});
     assert.deepEqual(await command({}),{clearReply:true,keys:[]});

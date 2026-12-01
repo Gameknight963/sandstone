@@ -6,11 +6,16 @@ const from_id = (id) => document.getElementById(id);
 const favicon_img = from_id("favicon_img");
 const favicon_text = from_id("favicon_text");
 const navigate_button = from_id("navigate_button");
+const back_button = from_id('back_button');
+const forward_button = from_id('forward_button');
+const reload_button = from_id('reload_button');
 const url_box = from_id("url_box");
 const frame_container = from_id("frame_container");
 const version_text = from_id("version_text");
 const options_button = from_id("options_button");
 const options_div = from_id("options_div");
+const console_button = from_id('console_button');
+const console_div = from_id('console_div');
 const wisp_url_input = from_id("wisp_url_input");
 const close_options_button = from_id("close_options_button");
 const eval_js_input = from_id("eval_js_input");
@@ -42,6 +47,7 @@ function set_ui_hidden(hidden) {
   from_id("address_bar").hidden = hidden;
   from_id("show_ui_button").hidden = !hidden;
   if (hidden && options_div.style.display !== "none") toggle_options();
+  if (hidden) set_console_open(false);
   if (!hidden) url_box.focus();
 }
 
@@ -50,50 +56,72 @@ async function render_site_data() {
   await Promise.all([indexed_db.catalog(),cache_storage.catalog(),service_workers.registrations.catalog(),file_system.storage.catalog()]);
   if (render_id !== data_render_id) return;
   const list = from_id("site_data_list");
+  const expanded = new Set([...list.querySelectorAll('details[open]')].map(row => row.dataset.hostname));
+  const scroll = list.scrollTop;
   list.replaceChildren();
-  from_id("storage_status").textContent =
-    (site_data.persistent ? "Cookies and local storage are saved. " : "Cookies and local storage last until this file is closed. ") +
-    (indexed_db.persistent ? "Databases are saved in this browser. " : "Databases last until this file is closed. ") +
-    (cache_storage.persistent ? 'Caches are saved in this browser. ' : 'Caches last until this file is closed. ') +
-    (service_workers.registrations.persistent ? 'Service workers are saved in this browser. ' : 'Service workers last until this file is closed. ') +
-    (file_system.storage.persistent ? 'Files are saved in this browser. ' : 'Files last until this file is closed. ') +
-    "Session cookies expire when this file is closed.";
   const sites = site_data.list();
-  if (!sites.length) list.textContent = "No stored site data.";
   for (const site of sites) {
-    const row = document.createElement("div");
+    const row = document.createElement("details");
     row.className = "site_data_row";
+    row.dataset.hostname = site.hostname;
+    row.open = expanded.has(site.hostname);
+    const summary = document.createElement('summary');
     const label = document.createElement("span");
-    label.textContent = `${site.hostname}: ${site.cookies} cookies, ${site.localStorage} local storage entries, ${site.indexedDB} databases, ${site.cacheStorage||0} caches, ${site.serviceWorkers||0} service workers, ${site.files||0} files`;
-    row.append(label);
-    for (const [text, selection] of [
-      ["Clear cookies", {cookies: true, localStorage: false, indexedDB: false}],
-      ["Clear local storage", {cookies: false, localStorage: true, indexedDB: false}],
-      ["Clear IndexedDB", {cookies: false, localStorage: false, indexedDB: true}],
-      ['Clear caches',{cookies:false,localStorage:false,indexedDB:false,cacheStorage:true}],
-      ['Clear service workers',{cookies:false,localStorage:false,indexedDB:false,serviceWorkers:true}],
-      ['Clear files',{cookies:false,localStorage:false,indexedDB:false,fileSystems:true}],
-      ["Clear all", {cookies: true, localStorage: true, indexedDB: true,cacheStorage:true,serviceWorkers:true,fileSystems:true}]
+    label.textContent = site.hostname;
+    const clear_all = document.createElement('button');
+    clear_all.textContent = 'Clear all';
+    clear_all.onclick = event => {
+      event.preventDefault();event.stopPropagation();
+      clear_site_data(site.hostname,{cookies:true,localStorage:true,indexedDB:true,cacheStorage:true,serviceWorkers:true,fileSystems:true});
+    };
+    summary.append(label,clear_all);
+    const table = document.createElement('table');
+    table.setAttribute('aria-label','Stored data for '+site.hostname);
+    for (const [name, count, action, selection] of [
+      ['Cookies',site.cookies,'Clear cookies',{cookies:true,localStorage:false,indexedDB:false}],
+      ['Local storage',site.localStorage,'Clear local storage',{cookies:false,localStorage:true,indexedDB:false}],
+      ['Databases',site.indexedDB,'Clear IndexedDB',{cookies:false,localStorage:false,indexedDB:true}],
+      ['Caches',site.cacheStorage,'Clear caches',{cookies:false,localStorage:false,indexedDB:false,cacheStorage:true}],
+      ['Service workers',site.serviceWorkers,'Clear service workers',{cookies:false,localStorage:false,indexedDB:false,serviceWorkers:true}],
+      ['Files',site.files,'Clear files',{cookies:false,localStorage:false,indexedDB:false,fileSystems:true}]
     ]) {
-      const button = document.createElement("button");
-      button.textContent = text;
-      button.onclick = async () => {
-        // Discard the current runtime before deletion so it cannot write stale data back.
-        const current = main_frame.url;
-        const affects_current = current && sandstone.controller.prepare_site_data_clear(site.hostname,selection,main_frame.id);
-        if (affects_current) main_frame.iframe.src = "about:blank";
-        if(selection.serviceWorkers)await service_workers.clear_registrations(site.hostname);
-        if (selection.indexedDB) await indexed_db.clear(site.hostname);
-        if(selection.cacheStorage)await cache_storage.clear(site.hostname);
-        if(selection.fileSystems)await file_system.clear(site.hostname);
-        site_data.clear(site.hostname, selection);
-        await render_site_data();
-        if (affects_current) await main_frame.navigate_to(current.href, null, {history_mode: "reload"});
-      };
-      row.append(button);
+      const entry = document.createElement('tr');
+      const heading = document.createElement('th');heading.scope='row';heading.textContent=name;
+      const total = document.createElement('td');total.className='site_data_count';total.textContent=String(count||0);
+      const control = document.createElement('td');control.className='site_data_action';
+      if (count) {
+        const button = document.createElement('button');button.textContent='Clear';button.setAttribute('aria-label',action);
+        button.onclick=()=>clear_site_data(site.hostname,selection);control.append(button);
+      } else control.textContent='—';
+      entry.append(heading,total,control);table.append(entry);
     }
+    row.append(summary,table);
     list.append(row);
   }
+  filter_site_data();
+  list.scrollTop = scroll;
+}
+
+function filter_site_data() {
+  const list=from_id('site_data_list'),query=from_id('site_data_search').value.trim().toLowerCase();
+  let visible=0;
+  for(const row of list.children){row.hidden=!row.dataset.hostname.toLowerCase().includes(query);if(!row.hidden)visible++;}
+  const empty=from_id('site_data_empty');empty.hidden=visible>0;
+  empty.textContent=list.children.length?'No matching sites.':'No stored site data.';
+}
+
+async function clear_site_data(hostname,selection) {
+  // Retire the current runtime first so it cannot restore the deleted data.
+  const current=main_frame.url;
+  const affects_current=current&&sandstone.controller.prepare_site_data_clear(hostname,selection,main_frame.id);
+  if(affects_current)main_frame.iframe.src='about:blank';
+  if(selection.serviceWorkers)await service_workers.clear_registrations(hostname);
+  if(selection.indexedDB)await indexed_db.clear(hostname);
+  if(selection.cacheStorage)await cache_storage.clear(hostname);
+  if(selection.fileSystems)await file_system.clear(hostname);
+  site_data.clear(hostname,selection);
+  await render_site_data();
+  if(affects_current)await main_frame.navigate_to(current.href,null,{history_mode:'reload'});
 }
 
 const main_frame = new sandstone.controller.ProxyFrame();
@@ -104,13 +132,27 @@ main_frame.special_pages = {
   "sandstone://home": null,
 };
 
+function update_navigation_buttons() {
+  const {index, entries} = main_frame.history;
+  back_button.disabled = main_frame.is_navigating || index <= 0;
+  forward_button.disabled = main_frame.is_navigating || index < 0 || index >= entries.length - 1;
+  reload_button.disabled = main_frame.is_navigating || !main_frame.url;
+}
+
+async function traverse_history(delta) {
+  if (main_frame.is_navigating) return;
+  await main_frame.eval_js(`history.go(${delta})`);
+}
+
 main_frame.on_navigate = () => {
+  update_navigation_buttons();
   url_box.value = main_frame.url.href;
   favicon_img.style.display = "none";
   favicon_text.style.display = "initial";
 }
 
 main_frame.on_load = async () => {
+  update_navigation_buttons();
   url_box.value = main_frame.url.href;
   let favicon_url = await main_frame.get_favicon();
   if (!favicon_url.startsWith("data:")) {
@@ -127,6 +169,7 @@ main_frame.on_load = async () => {
 }
 
 main_frame.on_url_change = () => {
+  update_navigation_buttons();
   url_box.value = main_frame.url.href;
 }
 
@@ -143,7 +186,29 @@ function toggle_options() {
   
   //apply options
   sandstone.libcurl.set_websocket(wisp_url_input.value);
-  if (options_div.style.display !== "none") render_site_data();
+  if (options_div.style.display !== "none") {
+    set_console_open(false);
+    if (!from_id('site_data_panel').hidden) render_site_data();
+  }
+}
+
+function set_console_open(open) {
+  console_div.hidden = !open;
+  console_button.setAttribute('aria-expanded', String(open));
+  if (open) {
+    if (options_div.style.display !== 'none') toggle_options();
+    eval_js_input.focus();
+  }
+}
+
+function select_options_tab(tab) {
+  for (const button of document.querySelectorAll('.options_tabs [role="tab"]')) {
+    const selected = button === tab;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    from_id(button.getAttribute('aria-controls')).hidden = !selected;
+  }
+  if (tab.id === 'site_data_tab') render_site_data();
 }
 
 async function create_homepage() {
@@ -187,7 +252,20 @@ async function main() {
   };
   from_id("hide_ui_button").onclick = () => set_ui_hidden(true);
   from_id("show_ui_button").onclick = () => set_ui_hidden(false);
-  from_id("site_data_details").ontoggle = render_site_data;
+  from_id('site_data_search').oninput = filter_site_data;
+  for (const tab of document.querySelectorAll('.options_tabs [role="tab"]')) {
+    tab.onclick = () => select_options_tab(tab);
+    tab.onkeydown = event => {
+      const tabs = [...document.querySelectorAll('.options_tabs [role="tab"]')];
+      let index = tabs.indexOf(tab);
+      if (event.key === 'ArrowRight') index = (index + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') index = (index + tabs.length - 1) % tabs.length;
+      else if (event.key === 'Home') index = 0;
+      else if (event.key === 'End') index = tabs.length - 1;
+      else return;
+      event.preventDefault();select_options_tab(tabs[index]);tabs[index].focus();
+    };
+  }
   if (location.hash)
     url_box.value = location.hash.substring(1);
 
@@ -203,10 +281,12 @@ async function main() {
   wisp_url_input.value = wisp_url;
   options_button.onclick = toggle_options;
   close_options_button.onclick = toggle_options;
+  console_button.onclick = () => set_console_open(console_div.hidden);
+  from_id('close_console_button').onclick = () => {set_console_open(false);console_button.focus();};
   document.body.onkeydown = (event) => {
     if (event.key !== "Escape") return;
-    if (options_div.style.display === "none") return;
-    toggle_options();
+    if (options_div.style.display !== "none") toggle_options();
+    else if (!console_div.hidden) {set_console_open(false);console_button.focus();}
   }
 
   eval_js_button.onclick = () => {
@@ -216,6 +296,13 @@ async function main() {
   await create_homepage();
   
   navigate_button.onclick = navigate_clicked;
+  back_button.onclick = () => traverse_history(-1);
+  forward_button.onclick = () => traverse_history(1);
+  reload_button.onclick = () => {
+    if (main_frame.url && !main_frame.is_navigating)
+      main_frame.navigate_to(main_frame.url.href, null, {history_mode:'reload'});
+  };
+  from_id('home_button').onclick = () => main_frame.navigate_to('sandstone://home');
   url_box.onkeydown = (event) => {
     if (event.code === "Enter") {
       navigate_clicked();

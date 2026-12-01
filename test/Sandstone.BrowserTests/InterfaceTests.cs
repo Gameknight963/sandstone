@@ -31,8 +31,9 @@ public sealed class InterfaceTests : BrowserTest
             }
             """);
         await page.GetByRole(AriaRole.Button, new() { Name = "Options", Exact = true }).ClickAsync();
-        await page.Locator("#site_data_details summary").ClickAsync();
+        await page.GetByRole(AriaRole.Tab, new() { Name = "Site data", Exact = true }).ClickAsync();
         var row = page.Locator(".site_data_row").Filter(new() { HasText = "inactive.test" });
+        await row.Locator("summary").ClickAsync();
         await row.GetByRole(AriaRole.Button, new() { Name = "Clear IndexedDB", Exact = true }).ClickAsync();
         await page.WaitForFunctionAsync("() => sandstone.controller.site_data.list().find(site=>site.hostname==='inactive.test')?.indexedDB===0");
         Assert.Equal(0, await page.EvaluateAsync<int>("() => sandstone.controller.indexed_db.databases('https://inactive.test').length"));
