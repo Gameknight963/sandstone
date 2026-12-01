@@ -1,5 +1,17 @@
 [
   {
+    "id": "tldraw",
+    "url": "https://www.tldraw.com/",
+    "editor": true,
+    "timeout": 90000
+  },
+  {
+    "id": "turbowarp",
+    "url": "https://turbowarp.org/editor",
+    "editor": true,
+    "timeout": 90000
+  },
+  {
     "id": "astexplorer",
     "url": "https://astexplorer.net/",
     "editor": true,

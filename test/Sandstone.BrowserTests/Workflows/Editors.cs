@@ -6,6 +6,36 @@ namespace Sandstone.BrowserTests.Workflows;
 
 internal sealed partial class SiteWorkflows
 {
+    private async Task<JsonNode> TldrawAsync()
+    {
+        var canvas = Surface.Locator(".tl-canvas").First;
+        await canvas.WaitForAsync(); await canvas.ClickAsync(); await Page.Keyboard.PressAsync("r");
+        var box = await canvas.BoundingBoxAsync(); Assert.NotNull(box);
+        var x = box.X + box.Width * .55f; var y = box.Y + box.Height * .45f;
+        await Page.Mouse.MoveAsync(x, y); await Page.Mouse.DownAsync();
+        await Page.Mouse.MoveAsync(x + 120, y + 80, new() { Steps = 10 }); await Page.Mouse.UpAsync();
+        const string count = "document.querySelectorAll('.tl-shape').length";
+        const string shapes = "Array.from(document.querySelectorAll('.tl-shape'),node=>({type:node.dataset.shapeType,width:Math.round(parseFloat(node.style.width)),height:Math.round(parseFloat(node.style.height))}))";
+        await Wait(count + "===1"); var geometry = await Read(shapes);
+        EqualJson(Json(new[] { new { type = "geo", width = 120, height = 80 } }), geometry);
+        await Page.Keyboard.PressAsync("Control+z"); await Wait(count + "===0");
+        await Page.Keyboard.PressAsync("Control+Shift+z"); await Wait(count + "===1"); EqualJson(geometry, await Read(shapes));
+        // Allow the app's local autosave debounce before a normal page reload.
+        await Task.Delay(1500); await session.ReloadAsync(); await Wait(count + "===1");
+        EqualJson(geometry, await Read(shapes));
+        var fonts = JsonNode.Parse((await session.EvaluateAsync("""
+            (async()=>{
+              const result=[],canvas=document.createElement('canvas'),context=canvas.getContext('2d');
+              for(const weight of [500,700])try{
+                const spec=weight+' 16px Inter',faces=await document.fonts.load(spec,'Sandstone');context.font=spec;
+                result.push({weight,loaded:faces.length>0&&faces.every(face=>face.status==='loaded'),width:Math.round(context.measureText('Sandstone').width*100)/100});
+              }catch(error){result.push({weight,error:error.name});}
+              return JSON.stringify(result);
+            })()
+            """))!);
+        foreach (var font in fonts!.AsArray()) Assert.True(font?["loaded"]?.GetValue<bool>() == true, fonts.ToJsonString());
+        return Json(new { created = true, geometry, undo = true, redo = true, reloaded = true, fonts });
+    }
     private async Task<JsonNode> PhotopeaAsync()
     {
         await Role(AriaRole.Button, "Start using Photopea").First.ClickAsync();

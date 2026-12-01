@@ -7,7 +7,7 @@ namespace Sandstone.BrowserTests.Workflows;
 
 internal sealed partial class SiteWorkflows
 {
-    private async Task<JsonNode> ScratchAsync()
+    private async Task<JsonNode> ScratchAsync(int expectedCostumes = 2)
     {
         await Surface.GetByText("Costumes", new() { Exact = true }).WaitForAsync(new() { Timeout = 60000 });
         var name = Surface.GetByPlaceholder("Name", new() { Exact = true }); var x = Surface.GetByPlaceholder("x", new() { Exact = true });
@@ -22,21 +22,21 @@ internal sealed partial class SiteWorkflows
         await Task.Delay(300); await placed.ClickAsync(new() { Position = new() { X = 12, Y = 12 } });
         await Wait("document.querySelector('input[placeholder=x]').value==='52'");
         await Surface.GetByText("File", new() { Exact = true }).ClickAsync();
-        var file = await Download(() => Surface.GetByText("Save to your computer", new() { Exact = true }).ClickAsync());
+        var file = await Download(() => Surface.GetByText("Save to your computer", new() { Exact = true }).First.ClickAsync());
         Assert.EndsWith(".sb3", file.Name);
         using var archive = new ZipArchive(new MemoryStream(file.Bytes), ZipArchiveMode.Read);
         var entry = archive.GetEntry("project.json"); Assert.NotNull(entry);
         using var reader = new StreamReader(entry.Open()); var project = JsonNode.Parse(await reader.ReadToEndAsync())!;
         var targets = project["targets"]!.AsArray().Where(target => !target!["isStage"]!.GetValue<bool>()).ToArray();
         var sprites = targets.Select(target => new { name = target!["name"]!.GetValue<string>(), x = target["x"]!.GetValue<int>(), y = target["y"]!.GetValue<int>(), costumes = target["costumes"]!.AsArray().Count }).ToArray();
-        EqualJson(Json(new[] { new { name = "Sandstone", x = 52, y = 0, costumes = 2 } }), Json(sprites));
+        EqualJson(Json(new[] { new { name = "Sandstone", x = 52, y = 0, costumes = expectedCostumes } }), Json(sprites));
         Assert.Contains(targets[0]!["blocks"]!.AsObject(), pair => pair.Value?["opcode"]?.GetValue<string>() == "motion_movesteps");
         await name.FillAsync("Discarded"); await name.PressAsync("Enter"); await x.FillAsync("-50"); await x.PressAsync("Enter");
         EventHandler<IDialog> accept = async (_, dialog) => await dialog.AcceptAsync(); Page.Dialog += accept;
         try
         {
             await Surface.GetByText("File", new() { Exact = true }).ClickAsync();
-            var chooser = await Page.RunAndWaitForFileChooserAsync(() => Surface.GetByText("Load from your computer", new() { Exact = true }).ClickAsync());
+            var chooser = await Page.RunAndWaitForFileChooserAsync(() => Surface.GetByText("Load from your computer", new() { Exact = true }).First.ClickAsync());
             await chooser.SetFilesAsync(new FilePayload { Name = "sandstone.sb3", MimeType = "application/octet-stream", Buffer = file.Bytes });
             await Wait("document.querySelector('input[placeholder=Name]').value==='Sandstone'&&document.querySelector('input[placeholder=x]').value==='52'");
         }
