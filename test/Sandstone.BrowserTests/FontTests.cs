@@ -6,6 +6,34 @@ namespace Sandstone.BrowserTests;
 
 public sealed class FontTests(FontFixture font) : BrowserTest, IClassFixture<FontFixture>
 {
+    [Fact]
+    public async Task DynamicFontWaitsForRelayedBytesWithoutDecoderErrors()
+    {
+        await using var session = await BrowserSession.CreateAsync(Browser, true);
+        var bytes = font.Bytes.ToArray().Select(value => (int)value).ToArray();
+        await session.Page.EvaluateAsync("""
+            bytes=>{
+              globalThis.fontStarted=false;
+              const pending=new Promise(resolve=>globalThis.releaseFont=resolve);
+              sandstone.network.session.fetch=async()=>{fontStarted=true;await pending;return new Response(new Uint8Array(bytes),{headers:{'content-type':'font/ttf'}});};
+              main_frame.special_pages['https://font-fixture.test/']='<!doctype html><body>Font placeholder';
+            }
+            """, bytes);
+        await session.NavigateAsync("https://font-fixture.test/");
+        await session.ExecuteAsync("const style=document.createElement('style');style.textContent='@font-face{font-family:PendingFont;src:url(font.ttf)}';document.head.append(style);const span=document.createElement('span');span.style.font='20px PendingFont';span.textContent='AAA';document.body.append(span);true");
+        await session.Page.WaitForFunctionAsync("()=>fontStarted");
+        // Force the pending face to participate in layout before releasing it.
+        await session.ExecuteAsync("document.body.getBoundingClientRect().width;globalThis.fontLoadDone=false;globalThis.fontReadyDone=false;globalThis.pendingFontLoad=document.fonts.load('20px PendingFont','AAA').then(faces=>{fontLoadDone=true;return faces.length;});globalThis.pendingFontReady=document.fonts.ready.then(()=>{fontReadyDone=true;});true");
+        Assert.False(await session.ReadAsync<bool>("fontLoadDone||fontReadyDone"));
+        await session.Page.EvaluateAsync("()=>releaseFont()");
+        Assert.Equal("1", await session.EvaluateAsync("pendingFontLoad.then(count=>String(count))"));
+        await session.ExecuteAsync("pendingFontReady.then(()=>true)");
+        await session.WaitAsync("document.fonts.check('20px PendingFont','AAA')");
+        var width = await session.ReadAsync<double>("(()=>{const c=document.createElement('canvas').getContext('2d');c.font='20px PendingFont';return c.measureText('AAA').width})()");
+        Assert.InRange(Math.Abs(width - 60), 0, 0.001);
+        Assert.DoesNotContain(session.Diagnostics, message => message.Contains("sanitizer") || message.Contains("OTS parsing error"));
+        Assert.Empty(session.DirectHttp); Assert.Empty(session.Errors);
+    }
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

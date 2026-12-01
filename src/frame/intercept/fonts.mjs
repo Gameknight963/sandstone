@@ -2,6 +2,7 @@ import {ctx} from '../context.mjs';
 import {css_resource_references} from '../css.mjs';
 import {parse_css} from '../rewrite/css.mjs';
 import {document_referrer_policy} from './document.mjs';
+import {font_style_state,wait_font_styles} from '../style_requests.mjs';
 
 const NativeFontFace = globalThis.FontFace;
 const NativeFontFaceSet = globalThis.FontFaceSet;
@@ -218,9 +219,16 @@ if (NativeFontFace && NativeFontFaceSet) {
   };
   setPrototype.load = async function(...args) {
     if (!sets.has(this)) return nativeSet.load.apply(this,args);
-    try { return (await nativeSet.load.apply(this,args)).map(virtual); } catch (error) {
-      if (!Array.from(sets.get(this).order.keys()).some(face=>states.has(face) && status(face) === 'error')) throw error;
+    const pendingStyles=font_style_state().pending;
+    // A retry must reuse the original Web IDL strings, including optional text.
+    if(pendingStyles)args=args.slice(0,2).map((value,index)=>index===1&&value===undefined?undefined:`${value}`);
+    let error;
+    try { return (await nativeSet.load.apply(this,args)).map(virtual); } catch (failure) {error=failure;}
+    if(pendingStyles&&error.name==='NetworkError'){
+      await wait_font_styles();
+      try{return (await nativeSet.load.apply(this,args)).map(virtual);}catch(failure){error=failure;}
     }
+    if (!Array.from(sets.get(this).order.keys()).some(face=>states.has(face) && status(face) === 'error')) throw error;
     const loading = Array.from(sets.get(this).order.keys(),face=>states.get(face))
       .filter(state=>state && ['unloaded','loading'].includes(state.phase) && status(state.face) !== 'unloaded');
     await Promise.allSettled(loading.map(start));
@@ -234,12 +242,15 @@ if (NativeFontFace && NativeFontFaceSet) {
     const value = sets.get(this);
     if (value?.batch) return value.ready;
     const native = setDescriptors.ready.get.call(this);
-    if (!readyPromises.has(native)) readyPromises.set(native,native.then(async()=>{
+    const styles=font_style_state(),cached=readyPromises.get(native);
+    if(!cached||cached.generation!==styles.generation)readyPromises.set(native,{generation:styles.generation,promise:native.then(async()=>{
+      await wait_font_styles();
+      await setDescriptors.ready.get.call(this);
       const current = sets.get(this);
       if (current?.batch) await current.ready;
       return this;
-    }));
-    return readyPromises.get(native);
+    })});
+    return readyPromises.get(native).promise;
   }});
   if (globalThis.document) record(globalThis.document.fonts);
   else if (globalThis.fonts) record(globalThis.fonts);

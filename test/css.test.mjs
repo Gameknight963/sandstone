@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { css_references, decode_css, rewrite_css, prepare_css, restore_css, edit_css_parts } from '../src/frame/css.mjs';
+import { css_references, css_resource_references, decode_css, rewrite_css, prepare_css, restore_css, edit_css_parts } from '../src/frame/css.mjs';
 
 test('CSS URL queries follow each stylesheet encoding across imports',async()=>{
   const requested=[];
@@ -166,6 +166,15 @@ test('Synchronous CSS placeholders retain syntax and restore only resource token
   assert.deepEqual(css_references(restored).map(reference=>reference.url),['theme.css','a.png','#id']);
   assert.match(restored,/layer\(theme\)/);
   assert.match(restored,/content:"url\(a.png\)"/);
+});
+
+test('Pending font sources use missing local names without submitting invalid bytes to font decoders',()=>{
+  const source='@font-face{font-family:Example;src:local("Example"),url(font.woff2)}';
+  const prepared=prepare_css(source,'fonts-');
+  assert.match(prepared.css,/local\("data:application\/x-sandstone-pending-font,fonts-0"\)/);
+  assert.equal(prepared.markers.size,1);
+  assert.deepEqual(css_resource_references(prepared.css),[]);
+  assert.equal(restore_css(prepared.css,prepared.markers),source.replace('url(font.woff2)','url("font.woff2")'));
 });
 
 test('CSS token edits preserve text node boundaries even when URLs cross every split', async () => {

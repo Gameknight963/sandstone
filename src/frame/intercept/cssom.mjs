@@ -5,6 +5,7 @@ import { parse_css } from '../rewrite/css.mjs';
 import {style_change,resolved_style,serialized_inline_style} from '../style_sources.mjs';
 import {resource_attribute} from '../resource_attributes.mjs';
 import {document_referrer_policy} from './document.mjs';
+import {track_font_style} from '../style_requests.mjs';
 
 const NativeSheet = globalThis.CSSStyleSheet;
 const sheet_bases = new WeakMap();
@@ -99,12 +100,13 @@ if (globalThis.CSSStyleDeclaration && NativeSheet) {
       const fontFace = rule instanceof CSSFontFaceRule;
       const pending = parse_css(accepted, declaration_base(declaration), undefined,
         fontFace ? {...request, fontFace:true} : request);
-      Promise.resolve(pending).then(css => {
+      const hydration=Promise.resolve(pending).then(css => {
         resolved_style(declaration,accepted,css);
         const resolved = scratch_declaration(fontFace);
         text.set.call(resolved, css);
         apply(declaration, expected, resolved);
       }).catch(console.error);
+      if(fontFace)track_font_style(hydration);
     }
     return result;
   }
@@ -196,6 +198,10 @@ if (globalThis.CSSStyleDeclaration && NativeSheet) {
     const prefix = 'sandstone-css-' + ++sequence + '-';
     return {...prepare_css(source, prefix, supports), prefix};
   }
+  function track_hydration(promise,prepared){
+    if([...prepared.markers.keys()].some(url=>url.startsWith('data:application/x-sandstone-pending-font,')))track_font_style(promise);
+    return promise;
+  }
   function intercept_insert(prototype, key, keyframe = false) {
     const original = prototype?.[key];
     if (!original) return;
@@ -222,7 +228,7 @@ if (globalThis.CSSStyleDeclaration && NativeSheet) {
           nativeDelete.call(this, index);
           nativeInsert.call(this, replacement, index);
         }).catch(console.error);
-      } else if (rule) hydrate([rule], prepared, base, keyframe, request).catch(console.error);
+      } else if (rule) track_hydration(hydrate([rule], prepared, base, keyframe, request).catch(console.error),prepared);
       return result;
     };
   }
@@ -233,7 +239,7 @@ if (globalThis.CSSStyleDeclaration && NativeSheet) {
     replace_module_sheet=(sheet,source)=>{
       const prepared = prepare(source);
       const result = nativeReplace.call(sheet, prepared.css);
-      hydrate(Array.from(sheet.cssRules), prepared, sheet_base(sheet),false,sheet_request(sheet)).catch(console.error);
+      track_hydration(hydrate(Array.from(sheet.cssRules), prepared, sheet_base(sheet),false,sheet_request(sheet)).catch(console.error),prepared);
       return result;
     };
     NativeSheet.prototype.replaceSync = function(source) {
@@ -245,9 +251,10 @@ if (globalThis.CSSStyleDeclaration && NativeSheet) {
   if (replace) NativeSheet.prototype.replace = function(source) {
     if (!arguments.length) return replace.call(this);
     const prepared = prepare(source);
-    return replace.call(this, prepared.css).then(async sheet => {
+    const pending=replace.call(this, prepared.css).then(async sheet => {
       await hydrate(Array.from(sheet.cssRules), prepared, sheet_base(sheet),false,sheet_request(sheet));
       return sheet;
     });
+    return track_hydration(pending,prepared);
   };
 }

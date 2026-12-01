@@ -112,7 +112,7 @@ export function css_references(source) {
       if (at) { imported = name === "import"; namespace = name === "namespace"; font_block = name === 'font-face'; continue; }
       if (blocks.at(-1) && source[skip_space(source, index)] === ':') descriptor = name;
       if (source[index] !== "(") { imported = false; continue; }
-      if (name !== "url") { functions.push(name); index++; imported = false; continue; }
+      if (name !== "url" && name !== 'local') { functions.push(name); index++; imported = false; continue; }
       const url_start = skip_space(source, index + 1);
       let end = url_start;
       let url;
@@ -135,7 +135,7 @@ export function css_references(source) {
         end = skip_space(source, end);
         if (end >= source.length) { ending = 'unquoted'; trailing = source.slice(token_end, end); }
       }
-      if (!namespace && (source[end] === ")" || ending) && url !== undefined) references.push({start, end: Math.min(end + 1, source.length), url, imported, quoted: false,
+      if (!namespace && (name === 'url' || url?.startsWith(pending_font)) && (source[end] === ")" || ending) && url !== undefined) references.push({start, end: Math.min(end + 1, source.length), url, imported, quoted: false,
         ...(blocks.at(-1) && descriptor === 'src' ? {font: true} : {}),
         ...(ending ? {ending, trailing} : {}),
         ...(imported ? import_supports(source, end + 1) : {})});
@@ -157,9 +157,18 @@ export function css_references(source) {
 }
 
 const empty_resource = "data:application/octet-stream,";
+const pending_font = 'data:application/x-sandstone-pending-font,';
 const empty_stylesheet = "data:text/css,";
+function font_hint(source,index){
+  index=skip_space(source,index);const start=index;
+  while(name_character(source[index])||source[index]==='\\')index=source[index]==='\\'?escape_end(source,index):index+1;
+  return ['format','tech'].includes(decode_css(source.slice(start,index)).toLowerCase())&&source[skip_space(source,index)]==='(';
+}
 function resource_token(reference, url) {
   const value = JSON.stringify(url);
+  // A missing local font is a network-free placeholder. Invalid font bytes
+  // trigger decoder errors (and premature failures) before the relay finishes.
+  if (url.startsWith('data:application/x-sandstone-pending-font,')) return `local(${value})`;
   if (reference.quoted) return reference.ending === 'quote' ? value.slice(0, -1) : value;
   if (reference.ending === 'unquoted') return 'url(' + url.replace(/[\s"'()\\]/g, character => '\\' + character.charCodeAt(0).toString(16) + ' ') + (reference.trailing || '');
   if (reference.ending === 'string') return 'url(' + value.slice(0, -1);
@@ -185,7 +194,9 @@ export function prepare_css(source, prefix, supports) {
     let url;
     if (reference.condition && supports && !supports(reference.condition)) url = empty_stylesheet;
     else {
-      url = (reference.imported ? 'data:text/css,/*' : empty_resource) + prefix + markers.size + (reference.imported ? '*/' : '');
+      // Hints belong to url(), and cannot follow a local() source.
+      const hinted = reference.font && font_hint(source,reference.end);
+      url = (reference.imported ? 'data:text/css,/*' : reference.font && !reference.ending && !hinted ? pending_font : empty_resource) + prefix + markers.size + (reference.imported ? '*/' : '');
       markers.set(url, reference.url);
       if (reference.condition && supports) edits.push({start: reference.condition_start, end: reference.condition_end, value: ''});
     }

@@ -24,6 +24,7 @@ static std::vector<char16_t> input;
 static std::vector<U> records, edits, markers;
 static Text arena, css;
 static U header[10];
+static constexpr View pending_font = u"data:application/x-sandstone-pending-font,";
 static char16_t at(View s, size_t i) { return i < s.size() ? s[i] : 0; }
 static bool space(char16_t c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f'; }
 static bool hex(char16_t c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'); }
@@ -134,7 +135,7 @@ static std::vector<Ref> scan(View s) {
       if (is_at) { imported = word == u"import"; ns = word == u"namespace"; font_block = word == u"font-face"; continue; }
       if (!blocks.empty() && blocks.back() && at(s, skip_space(s, i)) == ':') descriptor = word;
       if (at(s, i) != '(') { imported = false; continue; }
-      if (word != u"url") { functions.push_back(std::move(word)); ++i; imported = false; continue; }
+      if (word != u"url" && word != u"local") { functions.push_back(std::move(word)); ++i; imported = false; continue; }
       auto url_start = skip_space(s, i + 1), end = url_start;
       Text url, trailing; bool valid = false; U ending = 0;
       if (at(s, end) == '"' || at(s, end) == '\'') {
@@ -153,7 +154,7 @@ static std::vector<Ref> scan(View s) {
         auto token_end = end; end = skip_space(s, end);
         if (end >= s.size()) { ending = 4; trailing = slice(s, token_end, end); }
       }
-      if (!ns && (at(s, end) == ')' || ending) && valid) {
+      if (!ns && (word == u"url" || View(url).substr(0, pending_font.size()) == pending_font) && (at(s, end) == ')' || ending) && valid) {
         Ref ref{U(start), U(std::min(end + 1, s.size())), std::move(url)};
         ref.imported = imported; ref.font = !blocks.empty() && blocks.back() && descriptor == u"src";
         ref.ending = ending; ref.trailing = std::move(trailing);
@@ -216,6 +217,7 @@ static Text quote(View s) {
 static bool js_space(char16_t c) { return space(c) || c == '\v' || c == 0xa0 || c == 0x1680 || (c >= 0x2000 && c <= 0x200a) || c == 0x2028 || c == 0x2029 || c == 0x202f || c == 0x205f || c == 0x3000 || c == 0xfeff; }
 static Text resource_token(const Ref &ref, const Text &url) {
   auto value = quote(url);
+  if (View(url).substr(0, pending_font.size()) == pending_font) return u"local(" + value + u")";
   if (ref.quoted) { if (ref.ending == 1) value.pop_back(); return value; }
   if (ref.ending == 4) {
     Text out = u"url(";
@@ -247,7 +249,11 @@ U *prepare_css(U length, U prefix_length, U supports_enabled) {
     bool conditional = supports_enabled && !ref.condition.empty();
     if (conditional && !css_supports(ptr(ref.condition.data()), ref.condition.size())) url = u"data:text/css,";
     else {
-      url = ref.imported ? u"data:text/css,/*" : u"data:application/octet-stream,";
+      auto begin = skip_space(source,ref.end), end = begin;
+      while (name(at(source,end)) || at(source,end) == '\\') end = at(source,end) == '\\' ? escape_end(source,end) : end + 1;
+      auto hint = lower(decode(source.substr(begin,end-begin)));
+      bool hinted = (hint == u"format" || hint == u"tech") && at(source,skip_space(source,end)) == '(';
+      url = ref.imported ? u"data:text/css,/*" : ref.font && !ref.ending && !hinted ? Text(pending_font) : u"data:application/octet-stream,";
       url += prefix; url += number(markers.size() / 4); if (ref.imported) url += u"*/";
       store(markers, url); store(markers, ref.url);
       if (conditional) replacements.push_back({ref.condition_start, ref.condition_end, u""});

@@ -9,6 +9,17 @@ import {fixtures} from '../bench/wasm-css/verify.mjs';
 import {srcset_urls,rewrite_srcset} from '../src/frame/srcset.mjs';
 
 const bytes=await readFile(new URL('../vendor/native/css.wasm',import.meta.url));
+test('Native font placeholders restore unhinted sources and retain hinted URL grammar',async()=>{
+  const core=await create_css_bridge(bytes);
+  for(const suffix of ['', ' format("woff2")', ' /* hint */ FORMAT("woff2")', ' f\\6frmat("woff2")', ' tech(variations)']){
+    const source='@font-face{font-family:Example;src:local("Example"),url(font.woff2)'+suffix+'}';
+    const expected=prepare_css(source,'font-'),actual=core.prepare(source,'font-');
+    assert.deepEqual(actual,expected);
+    assert.deepEqual(core.scan(actual.css),css_references(actual.css));
+    assert.equal(core.restoreWithPrefixes(actual.css,actual.markers,false,true).css,restore_css(expected.css,expected.markers,undefined,true));
+    if(suffix)assert.match(actual.css,/url\(/);else assert.match(actual.css,/local\("data:application\/x-sandstone-pending-font,/);
+  }
+});
 test('Native CSS matches JS scanning, conditional preparation, restoration and text-node edits',async()=>{
   const core=await create_css_bridge(bytes);
   for(const source of await fixtures()){

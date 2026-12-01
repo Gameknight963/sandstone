@@ -1,7 +1,7 @@
 import {ctx} from '../context.mjs';
 import {parse_css} from './css.mjs';
 import {prepare_css, restore_css, restore_css_parts, edit_css_parts, css_references} from '../css.mjs';
-import {track_style_request} from '../style_requests.mjs';
+import {track_style_request,track_font_style} from '../style_requests.mjs';
 import {document_states} from '../document_identity.mjs';
 
 const states = document_states('style-state');
@@ -96,6 +96,7 @@ function update(element) {
     }
   }).catch(console.error);
   track_style_request(element,state.pending);
+  if([...prepared.markers.keys()].some(url=>url.startsWith('data:application/x-sandstone-pending-font,')))track_font_style(state.pending);
 }
 
 function snapshot(element) {
