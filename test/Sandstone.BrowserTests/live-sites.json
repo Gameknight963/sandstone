@@ -1,5 +1,11 @@
 [
   {
+    "id": "typescript",
+    "url": "https://www.typescriptlang.org/play/",
+    "editor": true,
+    "timeout": 60000
+  },
+  {
     "id": "discord",
     "url": "https://discord.com/login",
     "timeout": 60000,

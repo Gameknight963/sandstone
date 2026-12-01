@@ -7,6 +7,29 @@ namespace Sandstone.BrowserTests.Workflows;
 
 internal sealed partial class SiteWorkflows
 {
+    private async Task<JsonNode> TypeScriptAsync()
+    {
+        var editor = Surface.Locator(".monaco-editor[data-uri='file:///input.tsx']");
+        await editor.WaitForAsync();
+        async Task Edit(string source)
+        {
+            await editor.ClickAsync(new() { Position = new() { X = 80, Y = 20 } });
+            await Page.Keyboard.PressAsync("Control+a"); await Page.Keyboard.PressAsync("Backspace");
+            await Page.Keyboard.InsertTextAsync(source);
+            await Wait("monaco.editor.getModels().some(model=>model.getLanguageId()==='typescript'&&model.getValue()===" + Js(source) + ")");
+        }
+        const string emitted = "Array.from(document.querySelectorAll('pre'),node=>node.textContent.replace(/\\u00a0/g,' ')).find(text=>text.includes('const answer'))";
+        async Task Compiled(int expected)
+        {
+            await Wait("(()=>{try{const code=" + emitted + ";return !!code&&!code.includes(': number')&&new Function(code+';return answer;')()===" + expected + "}catch{return false}})()");
+        }
+        await Edit("const answer: number = 6 * 7;"); await Compiled(42);
+        await Edit("const answer: number = \"wrong\";");
+        await Wait("monaco.editor.getModelMarkers({}).some(marker=>String(marker.code)==='2322')");
+        await Edit("const answer: number = 7 * 8;"); await Compiled(56);
+        await Wait("monaco.editor.getModelMarkers({}).every(marker=>marker.severity!==8)");
+        return Json(new { typed = true, compiled = 42, diagnostic = 2322, corrected = 56, errorsCleared = true });
+    }
     private async Task<JsonNode> VsCodeAsync()
     {
         await Wait("!!document.querySelector('.monaco-workbench')"); var input = Surface.Locator(".quick-input-box input");
