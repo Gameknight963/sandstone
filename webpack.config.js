@@ -74,6 +74,7 @@ const bundles = [
     },
     module: {
       rules: [
+        {test:/node_modules[\\/]libcurl\.js[\\/]libcurl\.mjs$/,use:path.resolve(__dirname,'build/libcurl-instance-loader.cjs')},
         {resource:/libcurl\.wasm$/,type:'asset/inline',generator:{dataUrl:{mimetype:'application/octet-stream'}}},
         {
           resource: /dist[\\/]sandstone_(frame|shared_backend)\.js$/,
@@ -100,6 +101,7 @@ const bundles = [
 bundles.push({
   name:'sandstone_shared_backend',
   entry:'./src/host/shared_backend.mjs',
+  module:{rules:[{test:/node_modules[\\/]libcurl\.js[\\/]libcurl\.mjs$/,use:path.resolve(__dirname,'build/libcurl-instance-loader.cjs')}]},
   output:{filename:'sandstone_shared_backend.js'},
   optimization:{minimizer:[new TerserPlugin({extractComments:false})]},
   plugins:[

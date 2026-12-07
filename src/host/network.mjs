@@ -18,6 +18,7 @@ import {disconnect_storage} from './storage.mjs';
 import {cache_storage} from './cache.mjs';
 import {file_system} from './filesystem.mjs';
 import {disconnect_worker_sync} from './worker_sync.mjs';
+import {create_relay_transport} from './relay_transport.mjs';
 export {http_cache} from './http_cache.mjs';
 export {broadcast_channels};
 
@@ -36,6 +37,34 @@ export function commit_navigation_client(frame,lease){return service_worker_navi
 export function cancel_navigation_client(target,owner,document){return service_worker_navigation.cancel?.(target,owner,document);}
 export function reserved_navigation_client(id){return service_worker_navigation.reserved?.(id);}
 export let session = null;
+let relay_transport=null;
+export let relay_profile=null;
+
+function retire_transport(){
+  for(const request of requests.values()){
+    request.controller.abort();request.reader?.cancel().catch(()=>{});
+  }
+  requests.clear();
+  for(const frame of Object.keys(ws_connections))clean_ws_connections(frame);
+  const previous=session;session=null;if(previous)previous.close();
+  relay_transport?.close();relay_transport=null;
+  for(const connection of Object.values(libcurl.wisp.wisp_connections)){
+    connection.ws?.close();connection.on_ws_close();
+  }
+  for(const key of Object.keys(libcurl.wisp.wisp_connections))delete libcurl.wisp.wisp_connections[key];
+}
+
+// Validate a candidate before disturbing the active transport. Startup installs
+// saved settings lazily so the local home page also works without a network.
+export async function configure_relay(profile,{verify=true}={}){
+  const candidate=profile?create_relay_transport(libcurl,profile):null;
+  try{if(candidate&&verify)await candidate.ready();}
+  catch(error){candidate?.close();throw error;}
+  retire_transport();relay_transport=candidate;relay_profile=candidate?.profile??null;
+  libcurl.relay_profile=relay_profile;
+  libcurl.transport=candidate?.Socket??class {constructor(){throw new Error('No relay is active.');}};
+  libcurl.set_websocket(candidate?.profile.url??null);libcurl.reset_session?.();initialize_session();
+}
 export const navigation_metadata=new NavigationMetadata(parent=>iframes[parent]?.document_context);
 const request_cookie_store=context=>iframes[context?.frame_id]?.cookie_policy||site_data;
 const context_cookies=(url,context)=>request_cookie_store(context)===site_data?site_data.documentCookies(url,{crossSite:!!context?.cross_site}):undefined;
@@ -55,13 +84,16 @@ export async function fetch(url, options, context) {
   await data.ready;
   // Consumers may configure the exposed libcurl API directly after WASM loads.
   initialize_session();
+  if(!session)throw new TypeError('No relay is active. Add or select a relay in Options.');
   context=snapshot_request_context(data,context);
   const transport=(url,options,context,worker)=>fetch_with_cookies((url,init)=>http_cache.fetch((url,init)=>session.fetch(url,init),url,init,context),data,url,options,context,worker);
   return service_worker_fetch?service_worker_fetch(url,options,context,transport):transport(url,options,context);
 }
 
 export function set_websocket(url) {
+  retire_transport();relay_profile=null;libcurl.relay_profile=null;libcurl.transport='wisp';
   libcurl.set_websocket(url);
+  libcurl.reset_session?.();
   initialize_session();
 }
 

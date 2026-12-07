@@ -1,5 +1,6 @@
 import * as sandstone from "../dist/sandstone.mjs";
 import resources from "./resources/index.mjs";
+import {mount_relay_settings} from './relay-settings.mjs';
 
 const from_id = (id) => document.getElementById(id);
 
@@ -16,7 +17,6 @@ const options_button = from_id("options_button");
 const options_div = from_id("options_div");
 const console_button = from_id('console_button');
 const console_div = from_id('console_div');
-const wisp_url_input = from_id("wisp_url_input");
 const close_options_button = from_id("close_options_button");
 const eval_js_input = from_id("eval_js_input");
 const eval_js_button = from_id("eval_js_button");
@@ -184,8 +184,6 @@ function toggle_options() {
   options_div.style.display = options_div.style.display === "none" ? "flex" : "none";
   frame_container.style.filter = frame_container.style.filter ? "" : "brightness(50%)";
   
-  //apply options
-  sandstone.libcurl.set_websocket(wisp_url_input.value);
   if (options_div.style.display !== "none") {
     set_console_open(false);
     if (!from_id('site_data_panel').hidden) render_site_data();
@@ -270,15 +268,19 @@ async function main() {
     url_box.value = location.hash.substring(1);
 
   let wisp_url = "wss://wisp.mercurywork.shop/";
-  if (location.hostname.endsWith(".pages.dev") || (location.protocol !== "http:" && location.protocol !== "https:")) 
-    sandstone.libcurl.set_websocket(wisp_url);
-  else {
+  if (!location.hostname.endsWith(".pages.dev") && (location.protocol === "http:" || location.protocol === "https:")) {
     wisp_url = location.origin.replace("http", "ws");
-    sandstone.libcurl.set_websocket(wisp_url);
   }
 
   version_text.textContent = `v${sandstone.version.ver} (${sandstone.version.hash})`;
-  wisp_url_input.value = wisp_url;
+  const relays=mount_relay_settings(from_id('relays_panel'),wisp_url,{
+    apply:async(profile,{startup=false}={})=>{
+      await sandstone.network.configure_relay(profile,{verify:!startup});
+      if(!startup&&main_frame.url)await main_frame.navigate_to(main_frame.url.href,null,{history_mode:'reload'});
+    },
+    benchmark:profiles=>sandstone.benchmark_relays(profiles,sandstone.create_libcurl_instance)
+  });
+  await relays.ready;
   options_button.onclick = toggle_options;
   close_options_button.onclick = toggle_options;
   console_button.onclick = () => set_console_open(console_div.hidden);

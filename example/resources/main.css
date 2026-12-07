@@ -75,6 +75,32 @@ a, a:hover, a:visited, a:active {
 #about_panel a { color: LinkText; text-decoration: underline; }
 #about_panel a:visited { color: VisitedText; }
 #general_panel input[type="text"] { min-width: 0; }
+#relays_panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
+.relay_toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.relay_profiles { flex-shrink: 0; max-height: 120px; overflow: auto; }
+.relay_profiles table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.relay_profiles th { font-weight: normal; text-align: left; white-space: nowrap; }
+.relay_profiles th, .relay_profiles td { padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.relay_profiles th:first-child, .relay_profiles td:first-child { padding-left: 0; width: 24px; }
+.relay_profiles th:nth-child(2), .relay_profiles td:nth-child(2) { width: 100%; overflow-wrap: anywhere; }
+.relay_profiles td:not(:nth-child(2)) { white-space: nowrap; }
+.relay_profiles tr[data-active="true"] .relay_profile_name { font-weight: bold; }
+.relay_row_actions { display: flex; gap: 4px; }
+.relay_current { padding-left: 6px; font-size: 11px; }
+#relay_editor fieldset { min-width: 0; padding: 6px 8px 8px; }
+#relay_editor legend { padding: 0 4px; font-size: 13px; }
+.relay_editor_fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; }
+.relay_field { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.relay_field label { flex-shrink: 0; font-size: 13px; }
+.relay_field input, .relay_field select { min-width: 0; flex: 1; width: 100%; }
+.relay_full_width { grid-column: 1 / -1; }
+.relay_editor_actions { display: flex; gap: 4px; margin-top: 8px !important; }
+#relay_status { font-size: 12px; }
+.visually_hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 440px) {
+  .relay_editor_fields { grid-template-columns: minmax(0, 1fr); }
+  .relay_profiles th, .relay_profiles td { padding: 4px; }
+}
 #site_data_panel { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow: hidden; }
 #site_data_search { width: 100%; min-width: 0; }
 #options_div #webrtc_description { padding-top: 4px; }

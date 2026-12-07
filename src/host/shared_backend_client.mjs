@@ -4,6 +4,7 @@ import {libcurl_binary} from './libcurl_wasm.mjs';
 import {version} from './version.mjs';
 import {owner_prefix,hold_lock,watch_backend,find_backend,backend_live,backend_gone} from './worker_discovery.mjs';
 import {crypto_service} from './crypto.mjs';
+import {libcurl} from 'libcurl.js';
 import {delegate as create_owner_delegate} from './shared_owner.mjs';
 
 const NativeSharedWorker=globalThis.SharedWorker;
@@ -33,7 +34,7 @@ export async function share_crypto(connection){
 
 // These URLs and ports are private host capabilities. Never pass them to a
 // renderer; its remote worker receives only its restricted service port.
-export async function connect(url,{name,websocket,binary,signal}={}){
+export async function connect(url,{name,websocket,relay,binary,signal}={}){
   signal?.throwIfAborted();
   if(!['http:','https:'].includes(globalThis.location?.protocol)||!NativeSharedWorker)throw new DOMException('Shared worker backends require a hosted page','NotSupportedError');
   if(typeof name!=='string'||!name)throw new TypeError('A private worker backend name is required');
@@ -64,25 +65,25 @@ export async function connect(url,{name,websocket,binary,signal}={}){
   worker.port.addEventListener('message',receive);worker.addEventListener('error',failed);worker.port.start();
   signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
   try{
-    const profile=await request('initialize',{websocket,binary});
+    const profile=await request('initialize',{websocket,relay,binary});
     return {url,name,...profile,request,close,events,closed:ended,get isClosed(){return closed;}};
   }catch(error){close(error);throw error;}
 }
 
 const connections=new Map();
-export async function get({websocket}={}){
+export async function get({websocket,relay=libcurl.relay_profile?.url===websocket?libcurl.relay_profile:undefined}={}){
   if(!['http:','https:'].includes(globalThis.location?.protocol)||!NativeSharedWorker||typeof navigator.locks?.request!=='function'||typeof BroadcastChannel!=='function'||!crypto.subtle)throw new DOMException('Shared worker discovery is unavailable','NotSupportedError');
-  const relay=new URL(websocket);
-  if(!['ws:','wss:'].includes(relay.protocol)||relay.username||relay.password||relay.hash)throw new TypeError('A relay WebSocket URL is required');
-  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([version.ver,version.hash,relay.href])));
+  const relayURL=new URL(websocket);
+  if(!['ws:','wss:'].includes(relayURL.protocol)||relayURL.username||relayURL.password||relayURL.hash)throw new TypeError('A relay WebSocket URL is required');
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([version.ver,version.hash,relayURL.href,relay])));
   const key='sandstone.shared-backend.v1:'+Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
   if(connections.has(key))return connections.get(key);
-  const pending=join_backend(key,relay.href);connections.set(key,pending);
+  const pending=join_backend(key,relayURL.href,relay);connections.set(key,pending);
   const forget=()=>{if(connections.get(key)===pending)connections.delete(key);};
   pending.then(connection=>connection.closed.then(forget),forget);return pending;
 }
 
-async function join_backend(key,websocket){
+async function join_backend(key,websocket,relay){
   const owner=await hold_lock(owner_prefix+create_bootstrap_nonce());
   try{
     return await navigator.locks.request(key+':create',async()=>{
@@ -93,11 +94,11 @@ async function join_backend(key,websocket){
             const target=new URL(descriptor.url);
             if(target.protocol!=='blob:'||target.origin!==location.origin||typeof descriptor.name!=='string')throw new DOMException('Invalid private backend descriptor','SecurityError');
             const lifetime=new AbortController();stop=watch_backend(key,error=>lifetime.abort(error));
-            connection=await connect(target.href,{name:descriptor.name,websocket,signal:lifetime.signal});
+            connection=await connect(target.href,{name:descriptor.name,websocket,relay,signal:lifetime.signal});
             if(connection.identity!==descriptor.identity)throw backend_gone();
             await connection.request('owner',{lease:owner.name});
           }else{
-            connection=await create({websocket});
+            connection=await create({websocket,relay});
             if(!await connection.request('publish',{key,lease:owner.name})){
               await connection.request('shutdown');connection.close();connection.revoke();continue;
             }
@@ -117,11 +118,11 @@ async function join_backend(key,websocket){
   }catch(error){owner.close();throw error;}
 }
 
-export async function create({websocket}={}){
+export async function create({websocket,relay=libcurl.relay_profile?.url===websocket?libcurl.relay_profile:undefined}={}){
   if(!['http:','https:'].includes(globalThis.location?.protocol)||!NativeSharedWorker)throw new DOMException('Shared worker backends require a hosted page','NotSupportedError');
   const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
   try{
-    const connection=await connect(url,{name:'sandstone.backend:'+create_bootstrap_nonce(),websocket,binary:libcurl_binary()});
+    const connection=await connect(url,{name:'sandstone.backend:'+create_bootstrap_nonce(),websocket,relay,binary:libcurl_binary()});
     connection.revoke=()=>URL.revokeObjectURL(url);return connection;
   }catch(error){URL.revokeObjectURL(url);throw error;}
 }

@@ -45,16 +45,12 @@
 
       <div class="options_tabs" role="tablist" aria-label="Options sections">
         <button id="general_tab" role="tab" aria-selected="true" aria-controls="general_panel">General</button>
+        <button id="relays_tab" role="tab" aria-selected="false" aria-controls="relays_panel" tabindex="-1">Relays</button>
         <button id="site_data_tab" role="tab" aria-selected="false" aria-controls="site_data_panel" tabindex="-1">Site data</button>
         <button id="about_tab" role="tab" aria-selected="false" aria-controls="about_panel" tabindex="-1">About</button>
       </div>
 
       <div id="general_panel" role="tabpanel" aria-labelledby="general_tab">
-      
-      <div style="display: flex; gap: 8px;">
-        <label for="wisp_url_input">Wisp URL:</label>
-        <input id="wisp_url_input" type="text" style="flex-grow: 1">
-      </div>
       
       <div style="display: flex; gap: 8px;">
         <label for="theme_select">Theme:</label>
@@ -71,6 +67,38 @@
         <p id="webrtc_status" role="status" style="font-size: 12px;"></p>
       </div>
 
+      </div>
+
+      <div id="relays_panel" role="tabpanel" aria-labelledby="relays_tab" hidden>
+        <div class="relay_toolbar">
+          <button id="relay_add" type="button">Add relay</button>
+          <button id="relay_use" type="button" disabled>Use selected</button>
+          <button id="relay_benchmark" type="button">Benchmark relays</button>
+        </div>
+        <div class="relay_profiles">
+          <table aria-label="Relay profiles">
+            <thead><tr><th scope="col"><span class="visually_hidden">Select</span></th><th scope="col">Relay</th><th scope="col">Connect</th><th scope="col">First byte</th><th scope="col">Download</th><th scope="col"><span class="visually_hidden">Actions</span></th></tr></thead>
+            <tbody id="relay_profiles"></tbody>
+          </table>
+        </div>
+        <form id="relay_editor" autocomplete="off" hidden>
+          <fieldset>
+            <legend id="relay_editor_title">Edit relay</legend>
+            <div class="relay_editor_fields">
+              <div class="relay_field"><label for="relay_name">Name</label><input id="relay_name" type="text" required maxlength="80"></div>
+              <div class="relay_field"><label for="relay_protocol">Protocol</label><select id="relay_protocol"><option value="auto">Auto</option><option value="1">Wisp v1</option><option value="2">Wisp v2</option></select></div>
+              <div class="relay_field relay_full_width"><label for="relay_url">URL</label><input id="relay_url" type="url" placeholder="wss://relay.example.com/" required spellcheck="false"></div>
+              <div class="relay_field relay_full_width"><label for="relay_auth">Authentication</label><select id="relay_auth"><option value="none">None</option><option value="password">Username and password</option></select></div>
+              <div class="relay_field" data-relay-credentials hidden><label for="relay_username">Username</label><input id="relay_username" type="text" autocomplete="off" spellcheck="false"></div>
+              <div class="relay_field" data-relay-credentials hidden><label for="relay_password">Password</label><input id="relay_password" type="password" autocomplete="off"></div>
+            </div>
+            <div class="relay_editor_actions">
+              <button id="relay_save" type="submit" disabled>Save profile</button>
+              <button id="relay_cancel" type="button">Cancel</button>
+            </div>
+          </fieldset>
+        </form>
+        <p id="relay_status" role="status" aria-live="polite"></p>
       </div>
 
       <div id="site_data_panel" role="tabpanel" aria-labelledby="site_data_tab" hidden>

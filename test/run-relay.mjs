@@ -1,4 +1,5 @@
 import {listen_browser_server} from './browser-server.mjs';
+import {verify_relay_settings} from './relay-settings.playwright.mjs';
 import {create_relay_server} from '../example/http.mjs';
 import {once} from 'node:events';
 import {readFile} from 'node:fs/promises';
@@ -353,6 +354,7 @@ async function beaconBodies(client){
 }
 try{
   browser=await chromium.launch({channel:channel==='headless'?undefined:channel,headless:true});
+  console.log(JSON.stringify({fixture:'Relay settings',passed:await verify_relay_settings(browser)}));
   console.log(JSON.stringify({fixture:'Service worker event controls',passed:await verifyServiceWorkerEvents(browser)}));
   console.log(JSON.stringify({fixture:'Service worker lifecycle controls',passed:await verifyNativeWorkerLifecycle(browser)}));
   console.log(JSON.stringify({fixture:'Trusted shared host controls',passed:await verify_host_worker_services(browser,origin)}));

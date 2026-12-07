@@ -1,6 +1,7 @@
 import {WorkerServiceHost} from './worker_host.mjs';
 import {indexed_db} from './indexeddb.mjs';
-import {set_websocket} from './network.mjs';
+import {set_websocket,configure_relay} from './network.mjs';
+import {normalize_relay} from './relay_transport.mjs';
 import {libcurl} from 'libcurl.js';
 import {CookiePolicyBridge} from './cookie_policy_bridge.mjs';
 import {PolicyProviders} from './policy_providers.mjs';
@@ -54,14 +55,17 @@ function add_owner(lease){
   }).catch(()=>{if(!watch.signal.aborted){owners.delete(lease);if(!owners.size&&publishedKey)shutdown();}});
 }
 
-function initialize(input,binary){
+function initialize(input,binary,relay){
   const url=new URL(input);
   if(!['ws:','wss:'].includes(url.protocol)||url.username||url.password||url.hash)throw new TypeError('A relay WebSocket URL is required');
-  if(websocket&&websocket!==url.href)throw new DOMException('Worker backend relay settings do not match','InvalidStateError');
+  const profile=relay?normalize_relay(relay):null;
+  if(profile&&profile.url!==url.href)throw new TypeError('Worker backend relay URL does not match its profile');
+  const configuration=JSON.stringify([url.href,profile]);
+  if(websocket&&websocket!==configuration)throw new DOMException('Worker backend relay settings do not match','InvalidStateError');
   if(!ready){
     if(typeof binary!=='string'||!binary.startsWith('data:application/octet-stream;base64,'))throw new TypeError('Embedded relay WASM is required');
-    websocket=url.href;
-    ready=Promise.all([indexed_db.ready,libcurl.load_wasm(binary)]).then(()=>set_websocket(websocket));
+    websocket=configuration;
+    ready=Promise.all([indexed_db.ready,libcurl.load_wasm(binary)]).then(()=>profile?configure_relay(profile,{verify:false}):set_websocket(url.href));
   }
   return ready;
 }
@@ -79,7 +83,7 @@ globalThis.onconnect=event=>{
     try{
       let value;
       if(message.op==='initialize'){
-        await initialize(message.websocket,message.binary);initialized=true;
+        await initialize(message.websocket,message.binary,message.relay);initialized=true;
         value={identity,persistent:indexed_db.persistent};
       }else{
         if(!initialized)throw new DOMException('Worker backend connection is not initialized','InvalidStateError');

@@ -11,5 +11,6 @@ export {PolicyProviders,create_policy_provider,serve_policy_channel} from './pol
 import * as rpc from "../rpc.mjs";
 rpc.set_role("host");
 
-export {libcurl} from './libcurl.mjs';
+export {libcurl,create_libcurl_instance} from './libcurl.mjs';
+export {benchmark_relays} from './relay_benchmark.mjs';
 export {version} from './version.mjs';
