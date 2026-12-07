@@ -137,7 +137,26 @@ a, a:hover, a:visited, a:active {
   right: 4px;
   top: 4px;
   z-index: 2;
+  opacity: 1;
+  transition: opacity 250ms;
 }
+#show_ui_button[data-faded="true"] { opacity: 0; }
+#show_ui_button:hover, #show_ui_button:focus { opacity: 1; }
+@media (hover: none) { #show_ui_button[data-faded="true"] { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #show_ui_button { transition: none; } }
+#menu_button { min-width: 28px; }
+#app_menu { position: fixed; inset: 32px 4px auto auto; margin: 0; padding: 4px; background: var(--background); color: var(--foreground); border: 1px solid var(--border); min-width: 155px; }
+#app_menu:popover-open { display: flex; flex-direction: column; gap: 4px; }
+#app_menu button { text-align: left; padding: 4px 8px; }
+#create_link_dialog { width: min(440px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow: auto; padding: 12px; background: var(--background); color: var(--foreground); border: 1px solid var(--border); }
+#create_link_dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.dialog_header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.dialog_header h2 { margin: 0; font-size: 18px; }
+#create_link_form { display: flex; flex-direction: column; gap: 8px; }
+#create_link_form input[type="url"], #generated_link { width: 100%; min-width: 0; }
+#link_hidden_note { margin: 0; font-size: 12px; }
+.link_actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+#link_copy_status { font-size: 12px; }
 #site_data_list {
   min-height: 0;
   overflow: auto;

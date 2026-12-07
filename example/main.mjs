@@ -1,6 +1,7 @@
 import * as sandstone from "../dist/sandstone.mjs";
 import resources from "./resources/index.mjs";
 import {mount_relay_settings} from './relay-settings.mjs';
+import {mount_page_controls} from './page-controls.mjs';
 
 const from_id = (id) => document.getElementById(id);
 
@@ -29,6 +30,8 @@ const file_system=sandstone.controller.file_system;
 const service_workers=sandstone.service_workers;
 let favicon_blob_url;
 let data_render_id = 0;
+let page_controls,metadata_busy=false,metadata_favicon_key='';
+const tab_icon=document.querySelector("link[rel='icon']"),sandstone_icon=tab_icon.href;
 
 function apply_theme(value) {
   theme_select.value = value;
@@ -43,12 +46,40 @@ function apply_webrtc(allowed){
   try{localStorage.setItem('sandstone_allow_webrtc',allowed===true?'true':'false');}catch{}
 }
 
-function set_ui_hidden(hidden) {
-  from_id("address_bar").hidden = hidden;
-  from_id("show_ui_button").hidden = !hidden;
-  if (hidden && options_div.style.display !== "none") toggle_options();
-  if (hidden) set_console_open(false);
-  if (!hidden) url_box.focus();
+function close_panels(){
+  if(options_div.style.display!=='none')toggle_options();
+  set_console_open(false);
+}
+
+async function refresh_appearance(){
+  if(!page_controls)return;
+  if(!page_controls.usesSite('title'))document.title='Sandstone';
+  if(!page_controls.usesSite('favicon'))tab_icon.href=sandstone_icon;
+  if(metadata_busy||main_frame.is_navigating||!main_frame.document_context)return;
+  metadata_busy=true;const context=main_frame.document_context;
+  try{
+    const metadata=await main_frame.get_page_metadata();
+    if(context!==main_frame.document_context||main_frame.is_navigating)return;
+    if(page_controls.usesSite('title'))document.title=metadata.title||main_frame.url.hostname||'Sandstone';
+    const key=context+'\n'+metadata.favicon;
+    if(key!==metadata_favicon_key){
+      let url=metadata.favicon;
+      if(!url.startsWith('data:')){
+        const response=await sandstone.network.fetch(url,{mode:'no-cors',destination:'image',referrerPolicy:main_frame.referrer_policy},
+          {url:main_frame.url.href,top_url:main_frame.url.href,broadcast_origin:main_frame.broadcast_origin});
+        if(!response.ok){metadata_favicon_key=key;return;}const blob=await response.blob();
+        if(context!==main_frame.document_context||main_frame.is_navigating)return;
+        url=URL.createObjectURL(blob);
+      }
+      if(favicon_blob_url)URL.revokeObjectURL(favicon_blob_url);
+      favicon_blob_url=url.startsWith('blob:')?url:null;metadata_favicon_key=key;
+      favicon_img.src=url;favicon_img.style.display='initial';favicon_text.style.display='none';
+    }
+    if(page_controls.usesSite('favicon')){tab_icon.href=favicon_img.src;tab_icon.removeAttribute('type');}
+  }catch{}finally{
+    metadata_busy=false;
+    if(context!==main_frame.document_context&&!main_frame.is_navigating)refresh_appearance();
+  }
 }
 
 async function render_site_data() {
@@ -149,28 +180,22 @@ main_frame.on_navigate = () => {
   url_box.value = main_frame.url.href;
   favicon_img.style.display = "none";
   favicon_text.style.display = "initial";
+  metadata_favicon_key='';document.title='Sandstone';tab_icon.href=sandstone_icon;
+  favicon_img.src=sandstone_icon;
+  page_controls?.sync();
 }
 
 main_frame.on_load = async () => {
   update_navigation_buttons();
   url_box.value = main_frame.url.href;
-  let favicon_url = await main_frame.get_favicon();
-  if (!favicon_url.startsWith("data:")) {
-    let response = await sandstone.network.fetch(favicon_url,{mode:'no-cors',destination:'image',referrerPolicy:main_frame.referrer_policy},
-      {url:main_frame.url.href,top_url:main_frame.url.href,broadcast_origin:main_frame.broadcast_origin});
-    if (!response.ok) return;
-    let favicon = await response.blob();
-    if (favicon_blob_url) URL.revokeObjectURL(favicon_blob_url);
-    favicon_url = favicon_blob_url = URL.createObjectURL(favicon);
-  }
-  favicon_img.src = favicon_url;
-  favicon_img.style.display = "initial";
-  favicon_text.style.display = "none";  
+  page_controls?.sync();await refresh_appearance();
 }
 
 main_frame.on_url_change = () => {
   update_navigation_buttons();
   url_box.value = main_frame.url.href;
+  page_controls?.sync();
+  refresh_appearance();
 }
 
 async function navigate_clicked() {
@@ -248,8 +273,11 @@ async function main() {
     if(main_frame.url)try{await main_frame.navigate_to(main_frame.url.href,null,{history_mode:'reload'});}
     catch(error){status.textContent='Could not reload the site: '+error.message;}
   };
-  from_id("hide_ui_button").onclick = () => set_ui_hidden(true);
-  from_id("show_ui_button").onclick = () => set_ui_hidden(false);
+  page_controls=mount_page_controls({frame:main_frame,closePanels:close_panels,refreshAppearance:refresh_appearance});
+  url_box.value=page_controls.initial.site;
+  setInterval(()=>{
+    if(!document.hidden&&(page_controls.usesSite('title')||page_controls.usesSite('favicon')))refresh_appearance();
+  },1000);
   from_id('site_data_search').oninput = filter_site_data;
   for (const tab of document.querySelectorAll('.options_tabs [role="tab"]')) {
     tab.onclick = () => select_options_tab(tab);
@@ -264,15 +292,13 @@ async function main() {
       event.preventDefault();select_options_tab(tabs[index]);tabs[index].focus();
     };
   }
-  if (location.hash)
-    url_box.value = location.hash.substring(1);
-
   let wisp_url = "wss://wisp.mercurywork.shop/";
   if (!location.hostname.endsWith(".pages.dev") && (location.protocol === "http:" || location.protocol === "https:")) {
     wisp_url = location.origin.replace("http", "ws");
   }
 
   version_text.textContent = `v${sandstone.version.ver} (${sandstone.version.hash})`;
+  from_id('version_link').href='https://github.com/Gameknight963/sandstone/commit/'+sandstone.version.hash;
   const relays=mount_relay_settings(from_id('relays_panel'),wisp_url,{
     apply:async(profile,{startup=false}={})=>{
       await sandstone.network.configure_relay(profile,{verify:!startup});
@@ -281,10 +307,10 @@ async function main() {
     benchmark:profiles=>sandstone.benchmark_relays(profiles,sandstone.create_libcurl_instance)
   });
   await relays.ready;
-  options_button.onclick = toggle_options;
+  options_button.onclick = ()=>{page_controls.closeMenu();toggle_options();};
   close_options_button.onclick = toggle_options;
-  console_button.onclick = () => set_console_open(console_div.hidden);
-  from_id('close_console_button').onclick = () => {set_console_open(false);console_button.focus();};
+  console_button.onclick = ()=>{page_controls.closeMenu();set_console_open(console_div.hidden);};
+  from_id('close_console_button').onclick = () => {set_console_open(false);from_id('menu_button').focus();};
   document.body.onkeydown = (event) => {
     if (event.key !== "Escape") return;
     if (options_div.style.display !== "none") toggle_options();

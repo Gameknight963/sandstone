@@ -261,4 +261,5 @@ function external_eval(js) {
 rpc.rpc_handlers["html"] = load_html;
 rpc.rpc_handlers.prepare_document=prepare_document;
 rpc.rpc_handlers["favicon"] = get_favicon;
+rpc.rpc_handlers.page_metadata=async()=>({title:document.title,favicon:await get_favicon()});
 rpc.rpc_handlers["eval"] = external_eval;

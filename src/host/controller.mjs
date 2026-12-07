@@ -74,6 +74,7 @@ export class ProxyFrame {
     this.rpc_target.onmessage = rpc.message_listener;
     this.send_page = (options,request={})=>rpc.call_procedure(this.rpc_target,'html',[options],request);
     this.get_favicon = rpc.create_rpc_wrapper(this.rpc_target, "favicon");
+    this.get_page_metadata = rpc.create_rpc_wrapper(this.rpc_target, 'page_metadata');
     this.eval_js = rpc.create_rpc_wrapper(this.rpc_target, "eval");
 
     this.on_navigate = () => {};

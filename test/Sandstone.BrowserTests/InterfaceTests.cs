@@ -30,7 +30,8 @@ public sealed class InterfaceTests : BrowserTest
               await main_frame.navigate_to('https://elsewhere.test/');
             }
             """);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Options", Exact = true }).ClickAsync();
+        await page.Locator("#menu_button").ClickAsync();
+        await page.Locator("#options_button").ClickAsync();
         await page.GetByRole(AriaRole.Tab, new() { Name = "Site data", Exact = true }).ClickAsync();
         var row = page.Locator(".site_data_row").Filter(new() { HasText = "inactive.test" });
         await row.Locator("summary").ClickAsync();
@@ -49,10 +50,12 @@ public sealed class InterfaceTests : BrowserTest
     {
         await using var session = await BrowserSession.CreateAsync(Browser, true, deniedStorage: storageDenied);
         var page = session.Page;
+        await page.Locator("#menu_button").ClickAsync();
         await page.Locator("#options_button").ClickAsync();
         await page.Locator("#theme_select").SelectOptionAsync("dark");
         Assert.Equal("dark", await page.Locator("html").GetAttributeAsync("data-theme"));
         await page.Locator("#close_options_button").ClickAsync();
+        await page.Locator("#menu_button").ClickAsync();
         await page.Locator("#hide_ui_button").ClickAsync();
         Assert.False(await page.Locator("#address_bar").IsVisibleAsync());
         Assert.True(await page.Locator("#show_ui_button").IsVisibleAsync());

@@ -10,9 +10,10 @@ export async function verify_relay_settings(browser){
   const seen=[],connections=new Set(),websockets=new WebSocketServer({noServer:true});
   const server=create_relay_server(async(request,response)=>{
     const files={'/':'../example/bundled.html','/relay-settings.mjs':'../example/relay-settings.mjs','/relay-preferences.mjs':'../example/relay-preferences.mjs'};
-    if(!files[request.url]){response.writeHead(404).end();return;}
-    response.writeHead(200,{'Content-Type':request.url.endsWith('.mjs')?'text/javascript':'text/html'});
-    response.end(await readFile(new URL(files[request.url],import.meta.url)));
+    const pathname=new URL(request.url,'http://fixture.test').pathname;
+    if(!files[pathname]){response.writeHead(404).end();return;}
+    response.writeHead(200,{'Content-Type':pathname.endsWith('.mjs')?'text/javascript':'text/html'});
+    response.end(await readFile(new URL(files[pathname],import.meta.url)));
   });
   server.on('connection',socket=>{connections.add(socket);socket.on('close',()=>connections.delete(socket));});
   server.on('upgrade',(request,socket,head)=>websockets.handleUpgrade(request,socket,head,ws=>{
@@ -47,18 +48,18 @@ export async function verify_relay_settings(browser){
   try{
     const page=await context.newPage();await page.goto(origin+'/');await page.waitForFunction(()=>globalThis.main_frame&&!main_frame.is_navigating);
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
-    await page.locator('#options_button').click();await page.locator('#relays_tab').click();
+    await page.locator('#menu_button').click();await page.locator('#options_button').click();await page.locator('#relays_tab').click();
     assert.equal(await page.getByText('UI draft',{exact:true}).count(),0);
     async function add(name,path,auth=false,password='fixture-password'){
       await page.locator('#relay_add').click();await page.locator('#relay_name').fill(name);await page.locator('#relay_url').fill(relay+path);
       if(auth){await page.locator('#relay_protocol').selectOption('2');await page.locator('#relay_auth').selectOption('password');await page.locator('#relay_username').fill('fixture-user');await page.locator('#relay_password').fill(password);}
-      await page.locator('#relay_save').click();await page.getByRole('radio',{name:'Select '+name,exact:true}).check();
+      await page.locator('#relay_save').click();
     }
-    const use=async()=>{await page.locator('#relay_use').click();await page.waitForFunction(()=>!document.querySelector('#relay_add').disabled);};
+    const use=async name=>{await page.getByRole('radio',{name:'Select '+name,exact:true}).click();await page.waitForFunction(()=>!document.querySelector('#relay_add').disabled);};
     const request=()=>page.evaluate(async()=>{const response=await sandstone.network.session.fetch('http://resource.test/check');return response.text();});
-    await add('First','/first/');await use();assert.equal(await request(),'/first/');
-    await add('Authenticated','/authenticated/',true);assert.equal(await request(),'/first/'); // Radio selection alone never changes traffic.
-    await use();assert.equal(await request(),'/authenticated/');
+    await add('First','/first/');await use('First');assert.equal(await request(),'/first/');
+    await add('Authenticated','/authenticated/',true);assert.equal(await request(),'/first/'); // Saving a profile does not activate it.
+    await use('Authenticated');assert.equal(await request(),'/authenticated/');
     const backend=await page.evaluate(async relay=>{
       const backend=await sandstone.worker_backends.create({websocket:relay+'/authenticated/'});
       globalThis.relayTestBackend=backend;
@@ -85,13 +86,14 @@ export async function verify_relay_settings(browser){
       }finally{channel.port2.close();await backend.request('close',{worker:opened.id});provider.close();await backend.request('shutdown');backend.close();backend.revoke();}
     },relay);
     assert.deepEqual(backend,{status:200,body:'/authenticated/'});
-    await add('Rejected','/authenticated/',true,'wrong');await use();assert.match(await page.locator('#relay_status').textContent(),/password was rejected/);assert.equal(await request(),'/authenticated/');
+    await add('Rejected','/authenticated/',true,'wrong');await use('Rejected');assert.match(await page.locator('#relay_status').textContent(),/password was rejected/);assert.equal(await request(),'/authenticated/');
+    assert.ok(await page.getByRole('radio',{name:'Select Authenticated',exact:true}).isChecked());
     const stored=await page.evaluate(()=>localStorage.getItem('sandstone_relays'));assert.ok(!stored.includes('fixture-password'));
     await page.reload();await page.waitForFunction(()=>globalThis.main_frame&&!main_frame.is_navigating);assert.equal(await request(),'/authenticated/');
-    await page.locator('#options_button').click();await page.locator('#relays_tab').click();
+    await page.locator('#menu_button').click();await page.locator('#options_button').click();await page.locator('#relays_tab').click();
     await page.getByRole('button',{name:'Remove Rejected',exact:true}).click();await page.getByRole('button',{name:'Remove First',exact:true}).click();await page.getByRole('button',{name:'Remove Default relay',exact:true}).click();
     // Reuse the production UI with the production benchmark against a fixed,
-    // local resource. This also checks selection without activating the winner.
+    // local resource. Benchmarking must never change the active radio button.
     await page.evaluate(async({origin,relay})=>{
       const {mount_relay_settings}=await import(origin+'/relay-settings.mjs');
       const original=document.querySelector('#relays_panel'),panel=original.cloneNode(true);original.replaceWith(panel);
@@ -103,13 +105,13 @@ export async function verify_relay_settings(browser){
     await add('Slow','/slow/');await add('Fast','/fast/');
     const originalRelay=await page.evaluate(()=>sandstone.libcurl.websocket_url);
     await page.locator('#relay_benchmark').click();await page.waitForFunction(()=>!document.querySelector('#relay_add').disabled);
-    assert.match(await page.locator('#relay_status').textContent(),/Fast selected/);assert.ok(await page.getByRole('radio',{name:'Select Fast',exact:true}).isChecked());
+    assert.match(await page.locator('#relay_status').textContent(),/Benchmark complete/);assert.ok(await page.getByRole('radio',{name:'Select Authenticated',exact:true}).isChecked());
     assert.equal(await page.evaluate(()=>sandstone.libcurl.websocket_url),originalRelay);assert.equal(await request(),'/authenticated/');
     await page.getByRole('button',{name:'Remove Authenticated',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('#relay_add').disabled);assert.equal(await page.evaluate(()=>sandstone.libcurl.websocket_url),null);
     await page.reload();await page.waitForFunction(()=>globalThis.main_frame&&!main_frame.is_navigating);assert.equal(await page.evaluate(()=>sandstone.libcurl.websocket_url),null);
     assert.ok(seen.includes('/first/')&&seen.includes('/authenticated/')&&seen.includes('/slow/')&&seen.includes('/fast/'));
     assert.deepEqual(errors,[]);
-    return ['Selection switches actual requests','Wisp v1 and authenticated v2, including trusted worker backends','Rejected passwords preserve active traffic','Obfuscated passwords and active profiles survive reload','Real isolated benchmarks select the fastest without activating it','Removing the active/default relay disconnects without fallback'];
+    return ['Radio buttons switch actual requests','Wisp v1 and authenticated v2, including trusted worker backends','Rejected passwords preserve the active radio and traffic','Obfuscated passwords and active profiles survive reload','Real isolated benchmarks leave the active radio unchanged','Removing the active/default relay disconnects without fallback'];
   }finally{
     await context.close();for(const client of websockets.clients)client.terminate();websockets.close();for(const socket of connections)socket.destroy();await new Promise(resolve=>server.close(resolve));
   }

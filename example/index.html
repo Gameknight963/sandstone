@@ -19,12 +19,32 @@
       <button id="home_button" title="Home" aria-label="Home">⌂</button>
       <input id="url_box" type="text" placeholder="Enter URL here..." value="sandstone://home">
       <button id="navigate_button">Submit</button>
-      <button id="options_button">Options</button>
-      <button id="console_button" aria-expanded="false" aria-controls="console_div">Console</button>
-      <button id="hide_ui_button" title="Hide controls">Hide</button>
+      <button id="menu_button" popovertarget="app_menu" title="Menu" aria-label="Menu">&#8942;</button>
+    </div>
+    <div id="app_menu" popover="auto" aria-label="Menu">
+      <button id="create_link_button">Create link&#8230;</button>
+      <button id="console_button" aria-expanded="false" aria-controls="console_div">JavaScript console</button>
+      <button id="hide_ui_button">Hide UI</button>
+      <button id="options_button">Settings</button>
     </div>
     <button id="show_ui_button" hidden title="Show controls">Show UI</button>
     <div id="frame_container"></div>
+
+    <dialog id="create_link_dialog" aria-labelledby="create_link_title">
+      <div class="dialog_header"><h2 id="create_link_title">Create link</h2><button id="close_create_link" aria-label="Close create link">X</button></div>
+      <form id="create_link_form">
+        <label for="link_site_url">Site address</label>
+        <input id="link_site_url" type="url" required spellcheck="false">
+        <label for="link_ui">Interface</label>
+        <select id="link_ui"><option value="normal">Normal</option><option value="hidden">Hidden</option><option value="none">Fully hidden</option></select>
+        <p id="link_hidden_note" hidden>Fully hidden removes the Show UI button. To restore controls, remove ui=none from the link.</p>
+        <label><input id="link_site_title" type="checkbox"> Use site title</label>
+        <label><input id="link_site_favicon" type="checkbox"> Use site favicon</label>
+        <label for="generated_link">Generated link</label>
+        <input id="generated_link" type="text" readonly spellcheck="false">
+        <div class="link_actions"><span id="link_copy_status" role="status"></span><button id="copy_link" type="submit">Copy link</button></div>
+      </form>
+    </dialog>
 
     <div id="console_div" hidden role="region" aria-labelledby="console_title">
       <div class="console_header">
@@ -62,6 +82,12 @@
       </div>
 
       <div>
+        <label><input id="use_site_title" type="checkbox"> Use site title</label>
+      </div>
+      <div>
+        <label><input id="use_site_favicon" type="checkbox"> Use site favicon</label>
+      </div>
+      <div>
         <label><input id="allow_webrtc_input" type="checkbox" aria-describedby="webrtc_description"> Allow WebRTC</label>
         <p id="webrtc_description" style="font-size: 12px;">WebRTC connects outside the Wisp relay and may expose your IP address. Changing this setting reloads the current site.</p>
         <p id="webrtc_status" role="status" style="font-size: 12px;"></p>
@@ -72,7 +98,6 @@
       <div id="relays_panel" role="tabpanel" aria-labelledby="relays_tab" hidden>
         <div class="relay_toolbar">
           <button id="relay_add" type="button">Add relay</button>
-          <button id="relay_use" type="button" disabled>Use selected</button>
           <button id="relay_benchmark" type="button">Benchmark relays</button>
         </div>
         <div class="relay_profiles">
@@ -110,7 +135,7 @@
       <div id="about_panel" role="tabpanel" aria-labelledby="about_tab" hidden>
       <p><a href="https://nightly.link/Gameknight963/sandstone/workflows/build.yaml/main/sandstone.zip" target="_blank" rel="noopener noreferrer">Download latest build (ZIP)</a></p>
       <p id="version_p" style="font-size: 14px;">
-        <a href="https://github.com/ading2210/sandstone" target="_blank">
+        <a id="version_link" href="https://github.com/Gameknight963/sandstone" target="_blank" rel="noopener noreferrer">
           <i>Sandstone <span id="version_text"></span></i>
         </a>
       </p>

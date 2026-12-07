@@ -2,25 +2,22 @@ import {create_relay_preferences} from './relay-preferences.mjs';
 export function mount_relay_settings(panel,currentURL,{apply,benchmark}){
   const find=id=>panel.querySelector('#'+id);
   const preferences=create_relay_preferences(currentURL),stored=preferences.load(),profiles=stored.profiles;
-  let nextId=profiles.reduce((maximum,profile)=>Math.max(maximum,profile.id+1),1),selected=stored.selected;
+  let nextId=profiles.reduce((maximum,profile)=>Math.max(maximum,profile.id+1),1);
   const restored=profiles.find(profile=>profile.id===stored.active);
   let active=null,editing=null,busy=true,returnFocus;
   const results=new Map();
   const form=find('relay_editor'),list=find('relay_profiles'),status=find('relay_status');
   const fields=Object.fromEntries(['name','url','protocol','auth','username','password'].map(name=>[name,find('relay_'+name)]));
-  const add=find('relay_add'),save=find('relay_save'),use=find('relay_use'),runBenchmark=find('relay_benchmark');
+  const add=find('relay_add'),save=find('relay_save'),runBenchmark=find('relay_benchmark');
   const values=()=>Object.fromEntries(Object.entries(fields).map(([name,input])=>[name,input.value]));
   const connection=profile=>JSON.stringify([profile.url,profile.protocol,profile.auth,profile.username,profile.password]);
-  const selectedProfile=()=>profiles.find(profile=>profile.id===selected);
   const dirty=()=>!!editing&&JSON.stringify(values())!==editing.baseline;
-  const persist=()=>preferences.save({profiles,selected,active:active?.id??null});
+  const persist=()=>preferences.save({profiles,selected:active?.id??null,active:active?.id??null});
 
   function update_controls(){
     save.disabled=busy||!dirty();add.disabled=busy;
-    const profile=selectedProfile();
-    use.disabled=busy||!profile||active?.id===profile.id&&connection(active)===connection(profile);
     runBenchmark.disabled=busy||!profiles.length||typeof benchmark!=='function';
-    runBenchmark.title='Three fresh connections and 1 MiB downloads per relay. Selects the fastest median completion time without changing the active relay.';
+    runBenchmark.title='Three fresh connections and 1 MiB downloads per relay. Measures connection time, first response and download speed without changing the active relay.';
     find('relay_cancel').disabled=busy;
     for(const control of list.querySelectorAll('input,button'))control.disabled=busy;
   }
@@ -31,7 +28,7 @@ export function mount_relay_settings(panel,currentURL,{apply,benchmark}){
   }
   function update_selection(){
     for(const row of list.querySelectorAll('[data-profile-id]')){
-      const chosen=Number(row.dataset.profileId)===selected;
+      const chosen=Number(row.dataset.profileId)===active?.id;
       row.setAttribute('aria-selected',String(chosen));row.querySelector('input').checked=chosen;
     }
     update_controls();
@@ -42,7 +39,7 @@ export function mount_relay_settings(panel,currentURL,{apply,benchmark}){
       const row=document.createElement('tr');row.dataset.profileId=profile.id;row.dataset.active=String(active?.id===profile.id);
       const selection=document.createElement('td'),radio=document.createElement('input');
       radio.type='radio';radio.name='relay_choice';radio.value=profile.id;radio.setAttribute('aria-label','Select '+profile.name);
-      radio.onchange=()=>{selected=profile.id;persist();update_selection();};selection.append(radio);row.append(selection);
+      radio.onclick=()=>activate(profile);selection.append(radio);row.append(selection);
       const label=document.createElement('td'),name=document.createElement('span');
       name.className='relay_profile_name';name.textContent=profile.name;label.append(name);
       if(active?.id===profile.id){
@@ -93,7 +90,6 @@ export function mount_relay_settings(panel,currentURL,{apply,benchmark}){
     }
     profiles.splice(profiles.indexOf(profile),1);results.delete(profile.id);
     if(editing?.id===profile.id)close_editor();
-    if(selected===profile.id)selected=profiles[0]?.id??null;
     status.textContent=active?'Profile removed.':'Profile removed. No relay is active.';
     if(!persist())status.textContent='Could not save relay preferences in this browser.';
     render();(list.querySelector('button')||add).focus();
@@ -105,7 +101,7 @@ export function mount_relay_settings(panel,currentURL,{apply,benchmark}){
     update_auth();update_controls();
   };
   form.onchange=()=>{update_auth();update_controls();};
-  form.onsubmit=event=>{
+  form.onsubmit=async event=>{
     event.preventDefault();if(busy||!dirty())return;update_auth();
     const name=fields.name.value.trim();fields.name.setCustomValidity(name?'':'Enter a relay name.');
     let url;
@@ -118,19 +114,24 @@ export function mount_relay_settings(panel,currentURL,{apply,benchmark}){
     const previous=profiles.find(profile=>profile.id===editing.id);
     const profile={...values(),id:previous?.id??nextId++,name,url:url.href};
     if(previous)profiles.splice(profiles.indexOf(previous),1,profile);else profiles.push(profile);
-    results.delete(profile.id);if(selected===null)selected=profile.id;
+    results.delete(profile.id);
     close_editor();render();status.textContent=persist()?'Profile saved.':'Could not save relay preferences in this browser.';
+    if(active?.id===profile.id){
+      if(connection(active)!==connection(profile))await activate(profile);
+      else{active={...profile};render();}
+    }
   };
-  use.onclick=async()=>{
-    const profile=selectedProfile();if(busy||!profile)return;
-    busy=true;status.textContent='Connecting to '+profile.name+'...';update_controls();
+  async function activate(profile){
+    if(busy)return;
+    if(active?.id===profile.id&&connection(active)===connection(profile))return;
+    busy=true;status.textContent='Connecting to '+profile.name+'...';update_selection();
     try{
       await apply({...profile});active={...profile};
       status.textContent=persist()?profile.name+' is active.':'Relay activated, but preferences could not be saved.';
       render();
     }catch(error){status.textContent='Could not activate relay: '+error.message;}
-    finally{busy=false;update_controls();}
-  };
+    finally{busy=false;update_selection();}
+  }
   runBenchmark.onclick=async()=>{
     if(busy||typeof benchmark!=='function'||!profiles.length)return;
     busy=true;runBenchmark.textContent='Benchmarking...';status.textContent='Benchmarking relays...';update_controls();
@@ -139,10 +140,7 @@ export function mount_relay_settings(panel,currentURL,{apply,benchmark}){
       // optional connectMs, firstByteMs, bytesPerSecond and per-relay errors.
       const measured=await benchmark(profiles.map(profile=>({...profile})));
       for(const result of measured)if(profiles.some(profile=>profile.id===result.id))results.set(result.id,result);
-      const winner=measured.filter(result=>!result.error&&Number.isFinite(result.totalMs)&&result.totalMs>=0&&profiles.some(profile=>profile.id===result.id))
-        .sort((a,b)=>a.totalMs-b.totalMs)[0];
-      if(winner){selected=winner.id;persist();status.textContent=profiles.find(profile=>profile.id===selected).name+' selected. Use selected to activate it.';}
-      else status.textContent='No successful measurements. The active relay is unchanged.';
+      status.textContent=measured.some(result=>!result.error)?'Benchmark complete.':'No successful measurements.';
       render();
     }catch(error){status.textContent='Benchmark failed: '+error.message;}
     finally{busy=false;runBenchmark.textContent='Benchmark relays';update_controls();}

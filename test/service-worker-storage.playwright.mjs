@@ -32,7 +32,7 @@ export async function verifyServiceWorkerStorage(page,{storageDenied=false}={}){
       const job=storageWorkerOwner.dispatch({event:'fetch',request:{url:origin+'/held'}});await job.result;await job.read();
       globalThis.storageWorkerRead=job.read().then(()=>null,error=>error.name);
     },origin);
-    await fixture.locator('#options_button').click();
+    await fixture.locator('#menu_button').click();await fixture.locator('#options_button').click();
     await fixture.getByRole('tab',{name:'Site data',exact:true}).click();
     const row=fixture.locator('.site_data_row[data-hostname="service-worker-storage.test"]');await row.locator('summary').click();
     await row.getByRole('row',{name:/Service workers 1/}).waitFor();

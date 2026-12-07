@@ -110,7 +110,7 @@ export async function verifySQLiteFiles(page,{storageDenied=false,vfs='opfs-sahp
     assert.deepEqual(await read('read'),storageDenied?empty:expectedRead,'Database reload persistence must match the storage capability');
     if(storageDenied)assert.deepEqual(await read('write'),expectedWrite);
 
-    await fixture.locator('#options_button').click();
+    await fixture.locator('#menu_button').click();await fixture.locator('#options_button').click();
     await fixture.getByRole('tab',{name:'Site data',exact:true}).click();
     const navigation=await fixture.evaluate(()=>main_frame.navigation_id);
     const row=fixture.locator('.site_data_row[data-hostname="sqlite-filesystem.test"]');await row.locator('summary').click();await row.getByRole('button',{name:'Clear files',exact:true}).click();

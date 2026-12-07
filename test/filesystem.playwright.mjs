@@ -64,7 +64,7 @@ export async function verifyFilesystem(page,{storageDenied=false}={}){
       assert.equal(await evaluate(`(async()=>{const root=await navigator.storage.getDirectory(),file=await root.getFileHandle('cross-tab.txt');return (await file.getFile()).text();})()`),storageDenied?'':'shared');
     }finally{await peer.close();await fixture.bringToFront();}
     await evaluate(`(async()=>{const root=await navigator.storage.getDirectory(),file=await root.getFileHandle('clear.txt',{create:true}),stream=await file.createWritable();await stream.write('clear me');await stream.close();return true;})()`);
-    await fixture.locator('#options_button').click();await fixture.getByRole('tab',{name:'Site data',exact:true}).click();
+    await fixture.locator('#menu_button').click();await fixture.locator('#options_button').click();await fixture.getByRole('tab',{name:'Site data',exact:true}).click();
     const before=await fixture.evaluate(()=>main_frame.navigation_id);
     const row=fixture.locator('.site_data_row[data-hostname="filesystem-native.test"]');await row.locator('summary').click();await row.getByRole('button',{name:'Clear files',exact:true}).click();
     await fixture.waitForFunction(id=>main_frame.navigation_id>id&&!main_frame.is_navigating,before);

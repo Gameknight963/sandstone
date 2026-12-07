@@ -50,6 +50,7 @@ public sealed class WebRtcTests : BrowserTest
         await using var session = await BrowserSession.CreateAsync(Browser, true, deniedStorage: storageDenied);
         Assert.False(await session.Page.Locator("#allow_webrtc_input").IsCheckedAsync());
         await InstallAsync(session); await InspectAsync(session, false);
+        await session.Page.Locator("#menu_button").ClickAsync();
         await session.Page.Locator("#options_button").ClickAsync();
         await ToggleAsync(session, true);
         var exchange = await File.ReadAllTextAsync(Path.Combine(Root, "test", "fixtures", "webrtc-exchange.js"), TestContext.Current.CancellationToken);
@@ -68,6 +69,7 @@ public sealed class WebRtcTests : BrowserTest
     {
         await using var session = await BrowserSession.CreateAsync(Browser, true, deniedStorage: storageDenied);
         await InstallAsync(session);
+        await session.Page.Locator("#menu_button").ClickAsync();
         await session.Page.Locator("#options_button").ClickAsync(); await ToggleAsync(session, true);
         await session.Page.ReloadAsync(); await session.ReadyAsync();
         Assert.Equal(!storageDenied, await session.Page.Locator("#allow_webrtc_input").IsCheckedAsync());
